@@ -1,11 +1,17 @@
 ---
-title: "[선형대수 #1] 내적, 길이, 각도 — 한영 용어 정리 (dot product, norm, orthogonal)"
+title: "[선형대수 #2] 내적, 길이, 각도 — 한영 용어 정리 (dot product, norm, orthogonal)"
 date: 2026-12-02 19:00:00 +0900
 categories: [TIL, Linear Algebra]
 tags: [linear-algebra, dot-product, vocabulary, strang]
+series: linear-algebra
+series_order: 2
+group: concept
+group_order: 2
 math: true
 description: 스트랭 선형대수 1장의 내적·길이·각도 개념을 영어 용어와 함께 정리하고, dot product와 inner product의 차이를 짚어본 노트
 ---
+
+{% include series-nav.html series="linear-algebra" %}
 
 스트랭의 *Introduction to Linear Algebra*와 MIT 18.06 강의를 같이 보면서 공부하고 있는데, 한국어 교재와 영어 강의를 오가다 보니 같은 개념이 두 가지 이름으로 들려서 헷갈렸다. 그래서 1.2절(내적으로부터의 길이와 각도)에 나오는 용어를 한영 병기로 먼저 정리했다.
 

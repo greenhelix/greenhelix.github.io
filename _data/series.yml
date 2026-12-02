@@ -30,3 +30,11 @@ codetools:
   title: "코드 구조 파악 도구 만들기"
   source: "repo greenhelix/dev_logs (Windows/dependency, Windows/DiagramGenerator, Flutter/flutter_project/kani_diagram) — 비공개 전환 후 삭제 예정"
   synced_through: 2026-02-19
+linear-algebra:
+  title: "선형대수 — 스트랭 교재와 로보틱스 관점"
+  source: "repo greenhelix/math (linear-algebra/ 노트) — 교재 문제 원문과 풀이집 문장은 옮기지 않음"
+  synced_through: 2026-12-02
+  groups:
+    - { key: concept, title: "개념 정리 (교재 노트)" }
+    - { key: lecture, title: "영상 강의 해설" }
+    - { key: problem, title: "연습문제 풀이" }
