@@ -1,6 +1,6 @@
 ---
 title: "[선형대수 #1] 내적, 길이, 각도 — 한영 용어 정리 (dot product, norm, orthogonal)"
-date: 2026-12-02 21:00:00 +0900
+date: 2026-12-02 19:00:00 +0900
 categories: [TIL, Linear Algebra]
 tags: [linear-algebra, dot-product, vocabulary, strang]
 math: true
