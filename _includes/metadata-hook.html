@@ -103,5 +103,24 @@
         });
       }
     });
+
+    /* PWA: 테마 기본 동작은 새 서비스워커가 설치돼도 토스트를 클릭해야만 적용된다.
+       pull-to-refresh/일반 새로고침은 이 클릭을 대신하지 않아서 새 글이 반영 안 되는 것처럼 보임.
+       여기서 reload마다 update()를 강제 호출하고, waiting 워커가 있으면 클릭 없이 바로 skipWaiting을
+       보낸다 — controllerchange 이후 리로드는 테마 자체 스크립트(app.min.js)가 이미 처리한다. */
+    if ('serviceWorker' in navigator) {
+      function forceSwUpdate() {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (!reg) return;
+          reg.update();
+          if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING');
+        });
+      }
+      document.addEventListener('DOMContentLoaded', forceSwUpdate);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') forceSwUpdate();
+      });
+      window.addEventListener('pageshow', forceSwUpdate);
+    }
   })();
 </script>
