@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>법선과 평면</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 왼쪽 3D 캔버스(드래그로 회전), 오른쪽 법선 선택, 시험 벡터, 수치 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #e1e6ec; --axis: #9aa5b3;
+  --plane: rgba(13,127,113,0.16); --plane-line: #0d7f71; --normal: #2c55c9; --on: #0d7f71; --off: #b8364b; --inplane: #8a4fc4; --code-bg: #eef1f5;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --code-bg: #0f151d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --code-bg: #0f151d; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.02rem; margin: 0 0 8px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 66ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.box { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px; min-width: 0; }
+.canvas-box { padding: 8px; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; touch-action: none; cursor: grab; }
+.hint { font-size: 0.8rem; color: var(--muted); padding: 6px 4px 0; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.86rem; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--fg); cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--normal); color: var(--normal); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--normal); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 3em; gap: 10px; align-items: center; margin-top: 6px; }
+.row output { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--normal); }
+.eq { font-family: var(--font-mono); font-size: 0.9rem; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.verdict { margin-top: 10px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.verdict.on { color: var(--on); background: var(--plane); }
+.verdict.off { color: var(--off); border: 1px solid var(--off); }
+.legend { display: grid; gap: 4px; font-size: 0.88rem; }
+.sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.92rem; }
+.mono { font-family: var(--font-mono); font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>법선 n과 n에 수직인 평면</h1>
+    <p class="lead">파란 화살표 <b>n</b>은 깃대, 초록 평면은 바닥이라고 생각하세요. 바닥에 눕힌 화살표는 모두 깃대와 직각이라 <b>w·n = 0</b>이에요. 이런 화살표를 다 모으면 바닥 평면 전체가 돼요. 그림을 끌면 돌아가요.</p>
+  </header>
+
+  <div class="stage">
+    <div class="box canvas-box">
+      <canvas id="cv" aria-label="3차원 좌표축, 법선 벡터 n, n에 수직인 평면, 시험 벡터 w. 끌어서 시점을 돌릴 수 있음"></canvas>
+      <p class="hint">끌어서 돌려 보기 · 평면을 옆에서 보면 선처럼 납작해져요</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>법선 n 고르기</h2>
+        <div class="presets" id="presets">
+          <button type="button" id="n1" data-n="0,0,1" aria-pressed="true">(0,0,1) 바닥</button>
+          <button type="button" id="n2" data-n="1,0,0" aria-pressed="false">(1,0,0) 벽</button>
+          <button type="button" id="n3" data-n="1,1,1" aria-pressed="false">(1,1,1) 기운 평면</button>
+          <button type="button" id="n4" data-n="1,2,3" aria-pressed="false">(1,2,3)</button>
+        </div>
+        <p class="eq" id="planeEq" style="margin-top:10px"></p>
+      </div>
+      <div class="box">
+        <h2>시험 벡터 w 움직이기</h2>
+        <div class="row"><label for="wx">x</label><input id="wx" type="range" min="-2" max="2" step="0.5" value="1"><output id="wxo">1.0</output></div>
+        <div class="row"><label for="wy">y</label><input id="wy" type="range" min="-2" max="2" step="0.5" value="1.5"><output id="wyo">1.5</output></div>
+        <div class="row"><label for="wz">z</label><input id="wz" type="range" min="-2" max="2" step="0.5" value="1"><output id="wzo">1.0</output></div>
+        <p class="eq" id="dotEq" style="margin-top:10px"></p>
+        <div id="verdict" class="verdict"></div>
+      </div>
+      <div class="box legend">
+        <div><span class="sw" style="background:var(--normal)"></span>n: 법선 (평면에 수직)</div>
+        <div><span class="sw" style="background:var(--inplane)"></span>a, b: 평면을 만드는 두 방향</div>
+        <div><span class="sw" style="background:var(--on)"></span>w: 평면 위 (w·n = 0)</div>
+        <div><span class="sw" style="background:var(--off)"></span>w: 평면 밖 (w·n ≠ 0), 점선은 평면까지의 높이</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="box">
+      <h2>왜 2차원 평면인가</h2>
+      <ul>
+        <li>3차원 벡터는 x, y, z 세 값을 마음대로 고를 수 있어요(자유도 3).</li>
+        <li><span class="mono">w·n = 0</span>이라는 조건 하나가 붙으면 두 값은 마음대로 골라도 나머지 하나가 정해져요(자유도 2).</li>
+        <li>예: n = (0,0,1)이면 조건은 z = 0이에요. x, y는 자유롭고 z만 0으로 묶여서 xy평면이 돼요.</li>
+        <li>평면 위의 두 방향 a, b를 섞으면(선형결합) 평면 전체를 채워요. 1.1에서 배운 "독립인 방향 2개 = 평면" 그대로예요.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>로보틱스에서 (덧붙인 연결)</h2>
+      <ul>
+        <li><b>바닥 평면 찾기:</b> 라이다 포인트 클라우드에서 바닥을 찾을 때 평면을 법선 n 하나로 표현해요.</li>
+        <li><b>바닥에서 떨어진 높이:</b> 점 p의 높이는 <span class="mono">p·n̂</span>(단위 법선과 내적)이에요. 0에 가까우면 바닥, 크면 장애물이에요.</li>
+        <li><b>법선 구하기:</b> 평면 위 두 방향 a, b가 있으면 <span class="mono">n = a × b</span>(3D 외적)로 바로 구해요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById("cv");
+  var yaw = -0.65, pitch = 0.42, n = [0, 0, 1];
+  var $ = function (id) { return document.getElementById(id); };
+  function C(k) { return getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim(); }
+  var FONT = getComputedStyle(document.body).fontFamily;
+  function f(x, d) { var s = x.toFixed(d === undefined ? 2 : d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { return Math.sqrt(dot(a, a)); }
+  function unit(a) { var l = norm(a); return [a[0] / l, a[1] / l, a[2] / l]; }
+  function add(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+
+  function render() {
+    var r = cv.getBoundingClientRect(); if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
+    var S = r.width / 7.2, cx = r.width / 2, cy = r.height / 2;
+    var ca = Math.cos(yaw), sa = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    function P(p) {
+      var u = p[0] * ca - p[1] * sa, v = p[0] * sa + p[1] * ca;
+      return [cx + u * S, cy - (p[2] * cp + v * sp) * S];
+    }
+    function line(a, b, col, w, dash) {
+      var A = P(a), B = P(b); c.strokeStyle = col; c.lineWidth = w || 1.5; c.lineCap = "round"; c.setLineDash(dash || []);
+      c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); c.setLineDash([]);
+    }
+    function arrow(a, b, col, w) {
+      var A = P(a), B = P(b), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      line(a, b, col, w);
+      if (L < 4) return;
+      var hl = Math.min(13, L * 0.4); c.fillStyle = col; c.beginPath(); c.moveTo(B[0], B[1]);
+      c.lineTo(B[0] - hl * Math.cos(ang - 0.42), B[1] - hl * Math.sin(ang - 0.42));
+      c.lineTo(B[0] - hl * Math.cos(ang + 0.42), B[1] - hl * Math.sin(ang + 0.42)); c.closePath(); c.fill();
+    }
+    function label(p, s, col, dx, dy, bold) {
+      var Q = P(p); c.font = (bold ? "600 " : "") + "13px " + FONT; c.textAlign = "center"; c.textBaseline = "middle";
+      c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = C("surface"); c.strokeText(s, Q[0] + (dx || 0), Q[1] + (dy || 0));
+      c.fillStyle = col; c.fillText(s, Q[0] + (dx || 0), Q[1] + (dy || 0));
+    }
+
+    var nh = unit(n);
+    var e = Math.abs(nh[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+    var a = unit(cross(e, nh)), b = cross(nh, a), L = 2.4;
+
+    var corners = [add(add([0, 0, 0], a, L), b, L), add(add([0, 0, 0], a, -L), b, L), add(add([0, 0, 0], a, -L), b, -L), add(add([0, 0, 0], a, L), b, -L)];
+    c.beginPath(); corners.forEach(function (p, i) { var Q = P(p); if (i) c.lineTo(Q[0], Q[1]); else c.moveTo(Q[0], Q[1]); });
+    c.closePath(); c.fillStyle = C("plane"); c.fill();
+    for (var k = -L; k <= L + 1e-9; k += 0.8) {
+      line(add(add([0, 0, 0], a, k), b, -L), add(add([0, 0, 0], a, k), b, L), C("plane-line"), 0.7);
+      line(add(add([0, 0, 0], b, k), a, -L), add(add([0, 0, 0], b, k), a, L), C("plane-line"), 0.7);
+    }
+
+    var ax = 3;
+    [[[ax, 0, 0], "x"], [[0, ax, 0], "y"], [[0, 0, ax], "z"]].forEach(function (q) {
+      line([0, 0, 0], q[0].map(function (x) { return -x * 0.6; }), C("axis"), 1, [3, 4]);
+      arrow([0, 0, 0], q[0], C("axis"), 1.2); label(q[0], q[1], C("muted"), 0, -12, true);
+    });
+
+    arrow([0, 0, 0], a.map(function (x) { return x * 1.6; }), C("inplane"), 2.4);
+    arrow([0, 0, 0], b.map(function (x) { return x * 1.6; }), C("inplane"), 2.4);
+    label(a.map(function (x) { return x * 1.85; }), "a", C("inplane"), 0, 0, true);
+    label(b.map(function (x) { return x * 1.85; }), "b", C("inplane"), 0, 0, true);
+
+    var w = [+$("wx").value, +$("wy").value, +$("wz").value];
+    var h = dot(w, nh), foot = add(w, nh, -h), on = Math.abs(dot(w, n)) < 1e-9;
+    var wcol = on ? C("on") : C("off");
+    if (!on) { line(w, foot, C("off"), 1.6, [5, 4]); line([0, 0, 0], foot, C("muted"), 1.2, [2, 4]); }
+    if (norm(w) > 1e-9) arrow([0, 0, 0], w, wcol, 3);
+    label(w, "w", wcol, 12, -10, true);
+
+    arrow([0, 0, 0], nh.map(function (x) { return x * 2.2; }), C("normal"), 3.5);
+    label(nh.map(function (x) { return x * 2.5; }), "n", C("normal"), 0, 0, true);
+
+    var o = P([0, 0, 0]); c.beginPath(); c.arc(o[0], o[1], 3.5, 0, Math.PI * 2); c.fillStyle = C("fg"); c.fill();
+
+    var terms = ["x", "y", "z"].map(function (v, i) { return n[i] === 0 ? null : (n[i] === 1 ? "" : n[i]) + v; }).filter(Boolean);
+    $("planeEq").textContent = "n = (" + n.join(", ") + ")  →  평면: " + terms.join(" + ") + " = 0";
+    $("dotEq").textContent = "w·n = " + n.map(function (ni, i) { return ni + "×" + f(w[i], 1); }).join(" + ") + " = " + f(dot(w, n));
+    var v = $("verdict");
+    v.className = "verdict " + (on ? "on" : "off");
+    v.textContent = on ? "w·n = 0 → w는 평면 위에 있어요" : "w·n ≠ 0 → 평면 밖이에요. 평면에서 높이 " + f(h) + " (= w·n̂)";
+    ["wx", "wy", "wz"].forEach(function (id) { $(id + "o").textContent = f(+$(id).value, 1); });
+  }
+
+  var drag = null;
+  cv.addEventListener("pointerdown", function (ev) { drag = [ev.clientX, ev.clientY, yaw, pitch]; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); });
+  cv.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    yaw = drag[2] - (ev.clientX - drag[0]) * 0.01;
+    pitch = Math.max(-1.45, Math.min(1.45, drag[3] + (ev.clientY - drag[1]) * 0.01));
+    render();
+  });
+  ["pointerup", "pointercancel"].forEach(function (k) { cv.addEventListener(k, function () { drag = null; }); });
+  ["wx", "wy", "wz"].forEach(function (id) { $(id).addEventListener("input", render); });
+  Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (btn) {
+    btn.addEventListener("click", function () {
+      n = btn.dataset.n.split(",").map(Number);
+      Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (x) { x.setAttribute("aria-pressed", x === btn ? "true" : "false"); });
+      render();
+    });
+  });
+  render();
+  window.addEventListener("resize", render);
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render); } catch (e) {}
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+})();
+</script>
+
+</body>
+</html>

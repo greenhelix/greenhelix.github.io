@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>로봇 코드 속 내적과 외적</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 사례마다 왼쪽 조작 캔버스, 오른쪽 수치와 코드. 좁은 화면에서는 위아래로 쌓음 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #e1e6ec; --axis: #b6c0cc;
+  --front: #0d7f71; --front-soft: #d3eee8; --back: #b8364b; --back-soft: #f5dbe0;
+  --heading: #2c55c9; --left: #8a4fc4; --target: #18212c; --code-bg: #eef1f5;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #3d4a5b;
+  --front: #3cc4ae; --front-soft: #12352f; --back: #ee6d82; --back-soft: #3a1d25;
+  --heading: #7f9cff; --left: #c08cf2; --target: #e5eaf1; --code-bg: #0f151d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #3d4a5b;
+  --front: #3cc4ae; --front-soft: #12352f; --back: #ee6d82; --back-soft: #3a1d25;
+  --heading: #7f9cff; --left: #c08cf2; --target: #e5eaf1; --code-bg: #0f151d; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+h1 { font-size: 1.65rem; line-height: 1.3; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 1.2rem; margin: 0 0 4px; text-wrap: balance; }
+h3 { font-size: 1rem; margin: 0 0 8px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 68ch; }
+.qs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
+.q { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 12px 14px; }
+.q b { display: block; margin-bottom: 2px; }
+.q .op { font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted); }
+.tag { font-size: 0.72rem; color: var(--muted); border: 1px solid var(--grid); border-radius: 6px; padding: 1px 6px; font-weight: 400; white-space: nowrap; }
+section.case { display: grid; gap: 12px; }
+.case-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.case-head .num { font-family: var(--font-mono); color: var(--muted); font-size: 0.85rem; }
+.case-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 800px) { .case-body { grid-template-columns: minmax(0, 1fr); } }
+.canvas-box { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 8px; min-width: 0; }
+canvas { display: block; width: 100%; aspect-ratio: 4 / 3; max-width: 100%; touch-action: none; cursor: crosshair; }
+.hint { font-size: 0.8rem; color: var(--muted); padding: 6px 4px 0; }
+.side { display: grid; gap: 12px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px; min-width: 0; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-variant-numeric: tabular-nums; }
+.kv dt { color: var(--muted); font-size: 0.88rem; }
+.kv dd { margin: 0; font-family: var(--font-mono); font-size: 0.9rem; text-align: right; }
+.cmd { margin-top: 10px; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: var(--front-soft); color: var(--front); }
+.cmd.warn { background: var(--back-soft); color: var(--back); }
+.why { font-size: 0.92rem; }
+.why ul { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
+pre { margin: 0; background: var(--code-bg); border-radius: 8px; padding: 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+.c-cmt { color: var(--muted); }
+.row { display: grid; grid-template-columns: 6em minmax(0, 1fr) 3.6em; gap: 10px; align-items: center; margin-top: 8px; }
+.row output { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--heading); }
+:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
+.table-box { overflow-x: auto; background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.9rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-size: 0.78rem; letter-spacing: 0.04em; color: var(--muted); font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+.pitfalls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.pitfalls .panel p { font-size: 0.9rem; color: var(--muted); }
+.pitfalls .panel b { display: block; margin-bottom: 4px; color: var(--fg); }
+.note { font-size: 0.85rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>로봇 코드 속 내적과 외적</h1>
+    <p class="lead">로봇 코드의 많은 판단은 두 질문의 조합이에요. <b>"이 방향으로 얼마나?"</b>는 내적이, <b>"어느 쪽으로?"</b>는 외적이 답해요. 아래 네 사례에서 점을 끌어 보면서 숫자가 어떻게 바뀌는지 보세요. 이 페이지는 교재 1.2절을 실무와 연결해 덧붙인 내용이에요.</p>
+    <div class="qs">
+      <div class="q"><b>내적 a·b → 숫자</b><span class="op">이 방향으로 얼마나? 앞인가 뒤인가?</span></div>
+      <div class="q"><b>2D 외적 aₓb_y − a_yb_x → 숫자</b><span class="op">왼쪽인가 오른쪽인가? 얼마나 벗어났나?</span></div>
+      <div class="q"><b>3D 외적 a×b → 벡터</b><span class="op">두 방향에 수직인 방향은? 회전축은?</span></div>
+    </div>
+  </header>
+
+  <section class="case" aria-labelledby="h-a">
+    <div class="case-head"><span class="num">사례 1</span><h2 id="h-a">목표점으로 조향하기</h2><span class="tag">내적 + 2D 외적</span></div>
+    <div class="case-body">
+      <div class="canvas-box">
+        <canvas id="cvA" aria-label="로봇 진행 방향과 목표점. 파란 점을 끌면 진행 방향, 검은 점을 끌면 목표가 바뀜"></canvas>
+        <p class="hint">파란 점: 로봇 진행 방향 · 검은 점: 목표 (빈 곳을 눌러도 목표가 옮겨져요)</p>
+      </div>
+      <div class="side">
+        <div class="panel">
+          <dl class="kv">
+            <dt>앞 성분 h·t (내적)</dt><dd id="aF"></dd>
+            <dt>왼쪽 성분 h⊥·t (2D 외적)</dt><dd id="aL"></dd>
+            <dt>방향 오차 atan2(왼쪽, 앞)</dt><dd id="aE"></dd>
+          </dl>
+          <div id="aCmd" class="cmd"></div>
+        </div>
+        <div class="panel why">
+          <p>목표를 <b>로봇 기준 좌표</b>(앞 축, 왼쪽 축)로 바꾸는 계산이에요. 두 축에 각각 내적하면 끝이에요. 이동 로봇의 경로점 추종, 드론의 기수 맞추기가 모두 이 구조예요.</p>
+        </div>
+<pre><code>h = np.array([np.cos(yaw), np.sin(yaw)])
+t = goal - pos
+forward = h @ t                    <span class="c-cmt"># 내적: 앞(+) / 뒤(-)</span>
+left = h[0]*t[1] - h[1]*t[0]       <span class="c-cmt"># 2D 외적: 왼쪽(+) / 오른쪽(-)</span>
+err = np.arctan2(left, forward)    <span class="c-cmt"># 부호 있는 방향 오차</span>
+omega = k * err                    <span class="c-cmt"># 오차에 비례해 회전 속도 결정</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="h-b">
+    <div class="case-head"><span class="num">사례 2</span><h2 id="h-b">센서 시야각 안에 있는지</h2><span class="tag">내적</span></div>
+    <div class="case-body">
+      <div class="canvas-box">
+        <canvas id="cvB" aria-label="카메라 시야각과 물체들. 파란 점으로 카메라 방향을, 물체를 끌어 위치를 바꿈"></canvas>
+        <p class="hint">파란 점: 카메라 방향 · 물체도 끌 수 있어요</p>
+      </div>
+      <div class="side">
+        <div class="panel">
+          <div class="row"><label for="fov">시야각</label><input id="fov" type="range" min="20" max="180" step="5" value="90"><output id="fovOut">90°</output></div>
+          <dl class="kv" style="margin-top:10px">
+            <dt>기준값 cos(시야각/2)</dt><dd id="bC"></dd>
+            <dt>보이는 물체</dt><dd id="bN"></dd>
+          </dl>
+        </div>
+        <div class="panel why">
+          <p>각 물체의 방향과 카메라 방향의 cos θ가 기준값 이상이면 시야 안이에요. <b>arccos로 각도를 구하지 않고</b> cos끼리 비교해요. 물체가 수천 개여도 행렬-벡터 곱 한 번으로 끝나요(§1.3 행의 관점).</p>
+        </div>
+<pre><code>c = np.cos(np.radians(fov / 2))
+d = pts - cam                      <span class="c-cmt"># (N, 2) 물체 방향들</span>
+dist = np.linalg.norm(d, axis=1)
+visible = (d @ h) >= c * dist      <span class="c-cmt"># N개의 내적을 한 번에</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="h-c">
+    <div class="case-head"><span class="num">사례 3</span><h2 id="h-c">경로를 얼마나 따라왔고, 얼마나 벗어났나</h2><span class="tag">내적 + 2D 외적</span></div>
+    <div class="case-body">
+      <div class="canvas-box">
+        <canvas id="cvC" aria-label="경로 선분 A에서 B와 로봇 위치. 세 점 모두 끌 수 있음"></canvas>
+        <p class="hint">A, B: 경로 시작과 끝 · 검은 점: 로봇</p>
+      </div>
+      <div class="side">
+        <div class="panel">
+          <dl class="kv">
+            <dt>진행 거리 (내적)</dt><dd id="cA"></dd>
+            <dt>진행률</dt><dd id="cP"></dd>
+            <dt>경로 이탈 CTE (2D 외적)</dt><dd id="cX"></dd>
+          </dl>
+          <div id="cCmd" class="cmd"></div>
+        </div>
+        <div class="panel why">
+          <p><b>내적</b>은 경로 방향으로 비춘 길이라 "얼마나 왔나"가 되고, <b>2D 외적</b>은 경로에 수직인 거리라 "얼마나 벗어났나"가 돼요. 이탈 거리(cross-track error, CTE)는 Stanley 같은 경로 추종 제어기의 입력이에요.</p>
+        </div>
+<pre><code>d = B - A
+u = d / np.linalg.norm(d)          <span class="c-cmt"># 경로 방향 단위벡터</span>
+w = P - A
+along = w @ u                      <span class="c-cmt"># 내적: 경로를 따라 온 거리</span>
+cte = u[0]*w[1] - u[1]*w[0]        <span class="c-cmt"># 2D 외적: 왼쪽(+) / 오른쪽(-) 이탈</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="h-d">
+    <div class="case-head"><span class="num">사례 4</span><h2 id="h-d">렌치를 돌리는 힘, 토크</h2><span class="tag">3D 외적 + 내적</span></div>
+    <div class="case-body">
+      <div class="canvas-box">
+        <canvas id="cvD" aria-label="볼트에 끼운 렌치와 손잡이 끝에 거는 힘. 렌치 끝과 힘 화살표 끝을 끌 수 있음"></canvas>
+        <p class="hint">회색 점: 렌치 끝(r) · 검은 점: 거는 힘(F)의 끝</p>
+      </div>
+      <div class="side">
+        <div class="panel">
+          <dl class="kv">
+            <dt>토크 τ = r × F (z 성분)</dt><dd id="dT"></dd>
+            <dt>사잇각 θ</dt><dd id="dTh"></dd>
+            <dt>돌리는 데 쓰인 힘 F⊥</dt><dd id="dP"></dd>
+            <dt>손잡이 방향으로 민 힘 F·r̂ (내적)</dt><dd id="dA"></dd>
+          </dl>
+          <div id="dCmd" class="cmd"></div>
+        </div>
+        <div class="panel why">
+          <p>같은 힘이라도 <b>손잡이와 직각</b>으로 밀 때 가장 잘 돌아가요. 손잡이 방향 성분(내적)은 회전에 전혀 쓰이지 않아요. 3D 외적의 결과는 <b>회전축 방향의 벡터</b>라서, 여기서는 화면 밖(z축)을 가리켜요. 로봇 관절 토크 계산이 이 식이에요.</p>
+        </div>
+<pre><code>r = np.array([rx, ry, 0.0])
+F = np.array([Fx, Fy, 0.0])
+tau = np.cross(r, F)               <span class="c-cmt"># [0, 0, τz]: 회전축은 z</span>
+F_along = F @ (r / np.linalg.norm(r))  <span class="c-cmt"># 회전에 기여 안 하는 성분</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="h-e">
+    <h2 id="h-e">꼭 이해해 둘 것</h2>
+    <div class="table-box">
+      <table>
+        <thead><tr><th>연산</th><th>결과</th><th>실무에서 묻는 질문</th><th>대표 사례</th></tr></thead>
+        <tbody>
+          <tr><td><b>내적</b> a·b</td><td>숫자</td><td>이 방향으로 얼마나? 앞인가? 같은 쪽을 보나?</td><td>조향, 시야각, 경로 진행도, 일·일률(F·v), 코사인 유사도, 어텐션 점수(QKᵀ)</td></tr>
+          <tr><td><b>2D 외적</b> aₓb_y − a_yb_x</td><td>숫자 (부호가 핵심)</td><td>왼쪽인가? 얼마나 벗어났나? 어느 쪽으로 도나?</td><td>좌우 판단, 경로 이탈(CTE), 점이 다각형 안에 있는지, 2×2 행렬식(5장)</td></tr>
+          <tr><td><b>3D 외적</b> a×b</td><td>벡터 (두 벡터에 수직)</td><td>두 방향에 수직인 방향은? 회전축은?</td><td>평면의 법선(포인트 클라우드, 3D 메쉬), 토크 τ = r × F, 회전 속도 v = ω × r, 좌표축 만들기 z = x × y</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="h-f">
+    <h2 id="h-f">자주 하는 실수</h2>
+    <div class="pitfalls">
+      <div class="panel"><b>정규화를 빼먹기</b><p>내적은 길이가 곱해진 값이에요. 방향만 비교하려면 단위벡터로 만들거나 길이로 나눠야 해요.</p></div>
+      <div class="panel"><b>부호 약속을 확인하지 않기</b><p>왼쪽이 +인지는 좌표계 약속에 달려 있어요. ROS 표준(REP 103)은 x 앞, y 왼쪽, z 위예요.</p></div>
+      <div class="panel"><b>외적 순서 바꾸기</b><p>a × b = −(b × a)예요. 순서가 바뀌면 방향이 반대가 돼요. 내적은 순서와 상관없어요.</p></div>
+      <div class="panel"><b>arccos에 범위 밖 값 넣기</b><p>계산 오차로 1.0000001이 되면 NaN이 나와요. [−1, 1]로 잘라서 넣어요. 각도 오차는 −π~π로 감싸서(wrap) 써요.</p></div>
+    </div>
+    <p class="note">3D 외적과 행렬식은 교재 뒤쪽에서 정식으로 다뤄요. 지금은 "외적은 어느 쪽인지와 수직 방향을 알려 준다"는 감각만 잡아 두면 충분해요.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var XMIN = -5, XMAX = 5, YMIN = -3.75, YMAX = 3.75;
+  function C(n) { return getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim(); }
+  var FONT = getComputedStyle(document.body).fontFamily;
+  function fx(n, d) { var s = n.toFixed(d === undefined ? 2 : d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; }
+  function deg(r) { return r * 180 / Math.PI; }
+
+  function Demo(id, handles, draw, fallback) {
+    var cv = document.getElementById(id), d = { drag: null };
+    d.render = function () {
+      var r = cv.getBoundingClientRect(); if (!r.width) return;
+      var dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+      var ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var s = r.width / (XMAX - XMIN);
+      var T = { ctx: ctx, s: s, w: r.width, h: r.height,
+        X: function (x) { return (x - XMIN) * s; }, Y: function (y) { return (YMAX - y) * s; } };
+      ctx.clearRect(0, 0, r.width, r.height);
+      grid(T); draw(T);
+    };
+    function world(ev) {
+      var r = cv.getBoundingClientRect(), s = r.width / (XMAX - XMIN);
+      return [(ev.clientX - r.left) / s + XMIN, YMAX - (ev.clientY - r.top) / s];
+    }
+    function apply(h, p) {
+      var x = Math.max(XMIN + 0.2, Math.min(XMAX - 0.2, p[0])), y = Math.max(YMIN + 0.2, Math.min(YMAX - 0.2, p[1]));
+      if (h.set) h.set(x, y); else { h.x = x; h.y = y; }
+    }
+    cv.addEventListener("pointerdown", function (ev) {
+      var p = world(ev), best = null, bd = 0.7;
+      handles.forEach(function (h) { var dd = Math.hypot(h.x - p[0], h.y - p[1]); if (dd < bd) { bd = dd; best = h; } });
+      if (!best && fallback) best = fallback;
+      if (!best) return;
+      d.drag = best; ev.preventDefault();
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+      apply(best, p); d.render();
+    });
+    cv.addEventListener("pointermove", function (ev) { if (!d.drag) return; apply(d.drag, world(ev)); d.render(); });
+    ["pointerup", "pointercancel"].forEach(function (n) { cv.addEventListener(n, function () { d.drag = null; }); });
+    return d;
+  }
+
+  function grid(T) {
+    var c = T.ctx; c.strokeStyle = C("grid"); c.lineWidth = 1;
+    for (var i = Math.ceil(XMIN); i <= XMAX; i++) { c.beginPath(); c.moveTo(T.X(i), 0); c.lineTo(T.X(i), T.h); c.stroke(); }
+    for (var j = Math.ceil(YMIN); j <= YMAX; j++) { c.beginPath(); c.moveTo(0, T.Y(j)); c.lineTo(T.w, T.Y(j)); c.stroke(); }
+  }
+  function seg(T, x1, y1, x2, y2, col, w, dash) {
+    var c = T.ctx; c.strokeStyle = col; c.lineWidth = w || 1.5; c.lineCap = "round"; c.setLineDash(dash || []);
+    c.beginPath(); c.moveTo(T.X(x1), T.Y(y1)); c.lineTo(T.X(x2), T.Y(y2)); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(T, x1, y1, x2, y2, col, w) {
+    var c = T.ctx, X1 = T.X(x1), Y1 = T.Y(y1), X2 = T.X(x2), Y2 = T.Y(y2);
+    var a = Math.atan2(Y2 - Y1, X2 - X1), L = Math.hypot(X2 - X1, Y2 - Y1); if (L < 3) return;
+    var hl = Math.min(12, L * 0.45);
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w || 2.5; c.lineCap = "round"; c.setLineDash([]);
+    c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2 - hl * 0.8 * Math.cos(a), Y2 - hl * 0.8 * Math.sin(a)); c.stroke();
+    c.beginPath(); c.moveTo(X2, Y2);
+    c.lineTo(X2 - hl * Math.cos(a - 0.42), Y2 - hl * Math.sin(a - 0.42));
+    c.lineTo(X2 - hl * Math.cos(a + 0.42), Y2 - hl * Math.sin(a + 0.42)); c.closePath(); c.fill();
+  }
+  function pt(T, x, y, r, col, ring) {
+    var c = T.ctx; c.beginPath(); c.arc(T.X(x), T.Y(y), r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (ring) { c.lineWidth = 2.5; c.strokeStyle = ring; c.stroke(); }
+  }
+  function label(T, x, y, s, col, dx, dy, align, bold) {
+    var c = T.ctx; c.font = (bold ? "600 " : "") + "12px " + FONT; c.textAlign = align || "left"; c.textBaseline = "middle";
+    c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = C("surface");
+    c.strokeText(s, T.X(x) + (dx || 0), T.Y(y) + (dy || 0)); c.fillStyle = col; c.fillText(s, T.X(x) + (dx || 0), T.Y(y) + (dy || 0));
+  }
+  function arcArrow(T, cx, cy, R, a0, da, col, w) {
+    var c = T.ctx; if (Math.abs(da) < 0.02) return;
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w || 1.8; c.setLineDash([]);
+    c.beginPath(); c.arc(T.X(cx), T.Y(cy), R * T.s, -a0, -(a0 + da), da > 0); c.stroke();
+    var a1 = a0 + da, ex = T.X(cx + R * Math.cos(a1)), ey = T.Y(cy + R * Math.sin(a1));
+    var tang = -(a1 + (da > 0 ? Math.PI / 2 : -Math.PI / 2)), hl = 8;
+    c.beginPath(); c.moveTo(ex, ey);
+    c.lineTo(ex - hl * Math.cos(tang - 0.45), ey - hl * Math.sin(tang - 0.45));
+    c.lineTo(ex - hl * Math.cos(tang + 0.45), ey - hl * Math.sin(tang + 0.45)); c.closePath(); c.fill();
+  }
+  function onCircle(R, x, y) { return { x: x, y: y, set: function (px, py) { var a = Math.atan2(py, px); this.x = R * Math.cos(a); this.y = R * Math.sin(a); } }; }
+  function txt(id, s) { document.getElementById(id).textContent = s; }
+
+  /* 사례 1: 조향 */
+  var aH = onCircle(1.6, 1.6, 0), aT = { x: 3, y: 2 };
+  var demoA = Demo("cvA", [aH, aT], function (T) {
+    var a = Math.atan2(aH.y, aH.x), h = [Math.cos(a), Math.sin(a)], hp = [-h[1], h[0]];
+    var f = h[0] * aT.x + h[1] * aT.y, l = hp[0] * aT.x + hp[1] * aT.y, err = Math.atan2(l, f);
+    seg(T, -h[0] * 9, -h[1] * 9, h[0] * 9, h[1] * 9, C("axis"), 1.2);
+    seg(T, -hp[0] * 9, -hp[1] * 9, hp[0] * 9, hp[1] * 9, C("axis"), 1.2, [5, 5]);
+    label(T, h[0] * 4.3, h[1] * 4.3, "앞 축 h", C("muted"), 0, -12, "center");
+    label(T, hp[0] * 3.1, hp[1] * 3.1, "왼쪽 축 h⊥", C("muted"), 0, -12, "center");
+    seg(T, aT.x, aT.y, h[0] * f, h[1] * f, C("muted"), 1.2, [4, 4]);
+    seg(T, aT.x, aT.y, hp[0] * l, hp[1] * l, C("muted"), 1.2, [4, 4]);
+    seg(T, 0, 0, h[0] * f, h[1] * f, f >= 0 ? C("front") : C("back"), 7);
+    seg(T, 0, 0, hp[0] * l, hp[1] * l, C("left"), 7);
+    arrow(T, 0, 0, aT.x, aT.y, C("target"), 2.2);
+    arrow(T, 0, 0, aH.x, aH.y, C("heading"), 3.5);
+    arcArrow(T, 0, 0, 0.95, a, err, C("fg"), 1.6);
+    pt(T, 0, 0, 7, C("surface"), C("heading"));
+    pt(T, aH.x, aH.y, 7, C("heading"));
+    pt(T, aT.x, aT.y, 8, C("target"));
+    label(T, aT.x, aT.y, "목표", C("fg"), 12, -10, "left", true);
+    txt("aF", fx(f) + (f >= 0 ? "  (앞)" : "  (뒤)"));
+    txt("aL", fx(l) + (l >= 0 ? "  (왼쪽)" : "  (오른쪽)"));
+    txt("aE", fx(deg(err), 1) + "°");
+    var e = deg(err), cmd = document.getElementById("aCmd");
+    cmd.className = "cmd" + (f < 0 ? " warn" : "");
+    cmd.textContent = Math.abs(e) < 2 ? "거의 정면: 그대로 직진" : (e > 0 ? "왼쪽으로 " : "오른쪽으로 ") + fx(Math.abs(e), 0) + "° 회전" + (f < 0 ? " (목표가 뒤에 있음)" : "");
+  }, aT);
+
+  /* 사례 2: 시야각 */
+  var bH = onCircle(1.4, 1.3, 0.55);
+  bH.set(1.3, 0.55);
+  var objs = [[3, 1], [2.6, -2], [-2.2, 1.6], [4, 3], [1, 3], [-3, -2], [3.6, -0.4], [0.6, -1.4], [-0.8, 2.6]].map(function (p) { return { x: p[0], y: p[1] }; });
+  var fovEl = document.getElementById("fov");
+  var demoB = Demo("cvB", [bH].concat(objs), function (T) {
+    var a = Math.atan2(bH.y, bH.x), h = [Math.cos(a), Math.sin(a)];
+    var fov = +fovEl.value * Math.PI / 180, half = fov / 2, cth = Math.cos(half);
+    var c = T.ctx; c.beginPath(); c.moveTo(T.X(0), T.Y(0));
+    c.arc(T.X(0), T.Y(0), 9 * T.s, -(a + half), -(a - half), false); c.closePath(); c.fillStyle = C("front-soft"); c.fill();
+    seg(T, 0, 0, 9 * Math.cos(a + half), 9 * Math.sin(a + half), C("front"), 1.4, [6, 5]);
+    seg(T, 0, 0, 9 * Math.cos(a - half), 9 * Math.sin(a - half), C("front"), 1.4, [6, 5]);
+    var n = 0;
+    objs.forEach(function (o) {
+      var dist = Math.hypot(o.x, o.y), dp = h[0] * o.x + h[1] * o.y, vis = dist > 1e-9 && dp >= cth * dist;
+      if (vis) n++;
+      pt(T, o.x, o.y, 7, vis ? C("front") : C("axis"), vis ? null : C("muted"));
+      label(T, o.x, o.y, "cos " + (dist > 1e-9 ? fx(dp / dist) : "-"), vis ? C("front") : C("muted"), 10, -10, "left");
+    });
+    arrow(T, 0, 0, bH.x, bH.y, C("heading"), 3.5);
+    pt(T, 0, 0, 7, C("surface"), C("heading"));
+    pt(T, bH.x, bH.y, 7, C("heading"));
+    txt("fovOut", fovEl.value + "°"); txt("bC", fx(cth, 3)); txt("bN", n + " / " + objs.length);
+  });
+  fovEl.addEventListener("input", function () { demoB.render(); });
+
+  /* 사례 3: 경로 추종 */
+  var cA = { x: -4, y: -1.6 }, cB = { x: 3.6, y: 1.4 }, cP = { x: 0.4, y: 1.9 };
+  var demoC = Demo("cvC", [cA, cB, cP], function (T) {
+    var d = [cB.x - cA.x, cB.y - cA.y], L = Math.hypot(d[0], d[1]);
+    if (L < 1e-6) { txt("cA", "-"); txt("cP", "-"); txt("cX", "-"); return; }
+    var u = [d[0] / L, d[1] / L], w = [cP.x - cA.x, cP.y - cA.y];
+    var along = w[0] * u[0] + w[1] * u[1], cte = u[0] * w[1] - u[1] * w[0];
+    var foot = [cA.x + u[0] * along, cA.y + u[1] * along];
+    seg(T, cA.x - u[0] * 12, cA.y - u[1] * 12, cB.x + u[0] * 12, cB.y + u[1] * 12, C("axis"), 1.2, [5, 5]);
+    seg(T, cA.x, cA.y, cB.x, cB.y, C("axis"), 4);
+    var inside = along >= 0 && along <= L;
+    seg(T, cA.x, cA.y, foot[0], foot[1], inside ? C("front") : C("back"), 7);
+    seg(T, cP.x, cP.y, foot[0], foot[1], C("left"), 2.5, [6, 4]);
+    var k = 0.22, nx = -u[1], ny = u[0], sg = cte >= 0 ? 1 : -1;
+    var p1 = [foot[0] - u[0] * k, foot[1] - u[1] * k], p2 = [p1[0] + nx * k * sg, p1[1] + ny * k * sg], p3 = [foot[0] + nx * k * sg, foot[1] + ny * k * sg];
+    seg(T, p1[0], p1[1], p2[0], p2[1], C("muted"), 1.2); seg(T, p2[0], p2[1], p3[0], p3[1], C("muted"), 1.2);
+    pt(T, cA.x, cA.y, 7, C("surface"), C("fg")); pt(T, cB.x, cB.y, 7, C("surface"), C("fg"));
+    label(T, cA.x, cA.y, "A 시작", C("fg"), 0, 16, "center", true); label(T, cB.x, cB.y, "B 끝", C("fg"), 0, 16, "center", true);
+    pt(T, foot[0], foot[1], 4.5, C("fg"));
+    label(T, (cP.x + foot[0]) / 2, (cP.y + foot[1]) / 2, "CTE " + fx(Math.abs(cte)), C("left"), 10, 0, "left", true);
+    pt(T, cP.x, cP.y, 8, C("target"));
+    label(T, cP.x, cP.y, "로봇", C("fg"), 12, -10, "left", true);
+    txt("cA", fx(along) + " / " + fx(L));
+    txt("cP", fx(Math.max(0, Math.min(1, along / L)) * 100, 0) + "%");
+    txt("cX", fx(cte) + (Math.abs(cte) < 0.005 ? "" : cte > 0 ? "  (왼쪽)" : "  (오른쪽)"));
+    var cmd = document.getElementById("cCmd");
+    if (along < 0) { cmd.className = "cmd warn"; cmd.textContent = "시작점 A보다 뒤에 있어요"; }
+    else if (along > L) { cmd.className = "cmd warn"; cmd.textContent = "끝점 B를 지나쳤어요"; }
+    else { cmd.className = "cmd"; cmd.textContent = Math.abs(cte) < 0.1 ? "경로 위에 있어요" : (cte > 0 ? "경로 왼쪽으로 벗어남: 오른쪽으로 복귀" : "경로 오른쪽으로 벗어남: 왼쪽으로 복귀"); }
+  });
+
+  /* 사례 4: 토크 */
+  var O = { x: -2.6, y: -0.8 }, F = [0.4, 2.0];
+  var dTip = { x: 1.4, y: -0.8 };
+  var dF = { x: 0, y: 0, set: function (x, y) { F = [x - dTip.x, y - dTip.y]; this.x = x; this.y = y; } };
+  var demoD = Demo("cvD", [dTip, dF], function (T) {
+    dF.x = dTip.x + F[0]; dF.y = dTip.y + F[1];
+    var r = [dTip.x - O.x, dTip.y - O.y], rl = Math.hypot(r[0], r[1]), fl = Math.hypot(F[0], F[1]);
+    var tau = r[0] * F[1] - r[1] * F[0];
+    seg(T, O.x, O.y, dTip.x, dTip.y, C("axis"), 12);
+    var c = T.ctx; c.beginPath();
+    for (var i = 0; i < 6; i++) { var an = Math.PI / 6 + i * Math.PI / 3, X = T.X(O.x) + 13 * Math.cos(an), Y = T.Y(O.y) + 13 * Math.sin(an); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }
+    c.closePath(); c.fillStyle = C("surface"); c.fill(); c.lineWidth = 2.5; c.strokeStyle = C("fg"); c.stroke();
+    label(T, O.x, O.y, "볼트", C("fg"), 0, 24, "center", true);
+    if (rl > 1e-6) {
+      var ur = [r[0] / rl, r[1] / rl], fa = F[0] * ur[0] + F[1] * ur[1];
+      var Fa = [ur[0] * fa, ur[1] * fa], Fp = [F[0] - Fa[0], F[1] - Fa[1]];
+      arrow(T, dTip.x, dTip.y, dTip.x + Fa[0], dTip.y + Fa[1], C("muted"), 2);
+      arrow(T, dTip.x, dTip.y, dTip.x + Fp[0], dTip.y + Fp[1], tau >= 0 ? C("front") : C("back"), 2.5);
+      seg(T, dTip.x + Fa[0], dTip.y + Fa[1], dF.x, dF.y, C("muted"), 1, [3, 4]);
+      seg(T, dTip.x + Fp[0], dTip.y + Fp[1], dF.x, dF.y, C("muted"), 1, [3, 4]);
+      var th = Math.atan2(Math.abs(tau), r[0] * F[0] + r[1] * F[1]);
+      txt("dTh", fx(deg(th), 1) + "°");
+      txt("dP", fx(Math.hypot(Fp[0], Fp[1])) + " N");
+      txt("dA", fx(fa) + " N");
+      var sweep = Math.max(-2.6, Math.min(2.6, tau * 0.18));
+      arcArrow(T, O.x, O.y, 0.85, Math.atan2(r[1], r[0]) - (tau >= 0 ? 0 : 0), sweep, tau >= 0 ? C("front") : C("back"), 2.4);
+    }
+    arrow(T, dTip.x, dTip.y, dF.x, dF.y, C("target"), 3);
+    pt(T, dTip.x, dTip.y, 7, C("muted"));
+    pt(T, dF.x, dF.y, 7, C("target"));
+    label(T, dF.x, dF.y, "F", C("fg"), 10, -10, "left", true);
+    label(T, (O.x + dTip.x) / 2, (O.y + dTip.y) / 2, "r (손잡이)", C("muted"), 0, -18, "center");
+    txt("dT", fx(tau) + " N·m");
+    var cmd = document.getElementById("dCmd");
+    if (Math.abs(tau) < 0.05) { cmd.className = "cmd warn"; cmd.textContent = "토크 거의 0: 손잡이 방향으로만 밀고 있어요"; }
+    else { cmd.className = "cmd" + (tau < 0 ? " warn" : ""); cmd.textContent = (tau > 0 ? "반시계 방향(+z)으로 회전" : "시계 방향(−z)으로 회전") + "  |τ| = |r||F| sin θ = " + fx(rl) + " × " + fx(fl) + " × " + fx(Math.abs(tau) / Math.max(rl * fl, 1e-9), 2); }
+  });
+
+  var demos = [demoA, demoB, demoC, demoD];
+  function all() { demos.forEach(function (d) { d.render(); }); }
+  all();
+  window.addEventListener("resize", all);
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", all); } catch (e) {}
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>내적으로 보는 앞뒤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 왼쪽 좌표평면(드래그), 오른쪽 계산 패널. 좁은 화면에서는 위아래로 쌓음 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #dfe4ea; --axis: #b9c2cd;
+  --front: #0d7f71; --front-soft: #d3eee8; --back: #b8364b; --back-soft: #f5dbe0;
+  --heading: #2c55c9; --target: #18212c; --proj-guide: #8a95a3;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #26303c; --axis: #3b4757;
+  --front: #3cc4ae; --front-soft: #12352f; --back: #ee6d82; --back-soft: #3a1d25;
+  --heading: #7f9cff; --target: #e5eaf1; --proj-guide: #7c8796; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #26303c; --axis: #3b4757;
+  --front: #3cc4ae; --front-soft: #12352f; --back: #ee6d82; --back-soft: #3a1d25;
+  --heading: #7f9cff; --target: #e5eaf1; --proj-guide: #7c8796; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 24px; }
+header h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; font-weight: 700; }
+header p { margin: 0; color: var(--muted); max-width: 62ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.plane { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 10px; min-width: 0; }
+svg { display: block; width: 100%; max-width: 100%; height: auto; touch-action: none; user-select: none; }
+.panel { display: grid; gap: 16px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
+.label { font-size: 0.75rem; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; margin: 0 0 8px; }
+.verdict { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pill { font-weight: 700; font-size: 1.15rem; padding: 4px 12px; border-radius: 999px; }
+.pill.front { background: var(--front-soft); color: var(--front); }
+.pill.back { background: var(--back-soft); color: var(--back); }
+.pill.side { background: var(--grid); color: var(--fg); }
+.calc { font-family: var(--font-mono); font-size: 0.88rem; font-variant-numeric: tabular-nums; display: grid; gap: 4px; overflow-x: auto; }
+.calc div { white-space: nowrap; }
+.calc .em { font-weight: 500; }
+.controls { display: grid; gap: 12px; }
+.row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 3.6em; gap: 10px; align-items: center; }
+.row output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+input[type="range"] { width: 100%; accent-color: var(--heading); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.88rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--heading); }
+:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
+.side-note { font-size: 0.88rem; color: var(--muted); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.notes h2 { font-size: 1.02rem; margin: 0 0 8px; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.notes code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+.tag { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--grid); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 400; }
+/* SVG */
+.g-grid line { stroke: var(--grid); stroke-width: 1; }
+.g-axis line { stroke: var(--axis); stroke-width: 1.2; }
+.hp-front { fill: var(--front-soft); }
+.hp-back { fill: var(--back-soft); }
+.divider { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 6 5; }
+.vec-h { stroke: var(--heading); stroke-width: 3.2; fill: none; }
+.vec-t { stroke: var(--target); stroke-width: 2.4; fill: none; }
+.proj.front { stroke: var(--front); }
+.proj.back { stroke: var(--back); }
+.proj { stroke-width: 7; stroke-linecap: round; opacity: 0.85; fill: none; }
+.proj-guide { stroke: var(--proj-guide); stroke-width: 1.4; stroke-dasharray: 4 4; fill: none; }
+.arc { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.robot { fill: var(--surface); stroke: var(--heading); stroke-width: 2.5; }
+.handle { cursor: grab; }
+.handle-h { fill: var(--heading); }
+.handle-t { fill: var(--target); }
+.handle-ring { fill: transparent; }
+.svg-text { font-family: var(--font-body); font-size: 12px; fill: var(--fg); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.svg-text.small { fill: var(--muted); font-size: 11px; }
+.svg-text.front { fill: var(--front); font-weight: 700; }
+.svg-text.back { fill: var(--back); font-weight: 700; }
+.ah-h { fill: var(--heading); }
+.ah-t { fill: var(--target); }
+@media (prefers-reduced-motion: no-preference) { .pill { transition: background-color .15s, color .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>내적의 부호로 목표가 앞인지 뒤인지 보기</h1>
+    <p>로봇은 원점에 있고, 파란 화살표 <b>h</b>가 진행 방향이에요(길이 1). 검은 점 <b>목표</b>나 파란 점을 끌어 보세요. 목표 방향 벡터 <b>t</b>와 <b>h</b>의 내적 부호가 바뀌는 경계가 점선이에요.</p>
+  </header>
+
+  <div class="stage">
+    <div class="plane">
+      <svg id="plane" viewBox="0 0 400 400" role="img" aria-label="로봇 진행 방향과 목표 위치를 보여 주는 좌표평면">
+        <defs>
+          <clipPath id="clip"><rect x="0" y="0" width="400" height="400"></rect></clipPath>
+          <marker id="ah-h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-h" d="M0,0 L10,5 L0,10 z"></path></marker>
+          <marker id="ah-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-t" d="M0,0 L10,5 L0,10 z"></path></marker>
+        </defs>
+        <g clip-path="url(#clip)">
+          <polygon id="hpFront" class="hp-front"></polygon>
+          <polygon id="hpBack" class="hp-back"></polygon>
+          <g class="g-grid" id="grid"></g>
+          <g class="g-axis"><line x1="0" y1="200" x2="400" y2="200"></line><line x1="200" y1="0" x2="200" y2="400"></line></g>
+          <line id="divider" class="divider"></line>
+          <text id="lblFront" class="svg-text front">앞 (h·t &gt; 0)</text>
+          <text id="lblBack" class="svg-text back">뒤 (h·t &lt; 0)</text>
+          <line id="projGuide" class="proj-guide"></line>
+          <line id="proj" class="proj front"></line>
+          <path id="arc" class="arc"></path>
+          <text id="lblTheta" class="svg-text small">θ</text>
+          <line id="vecT" class="vec-t" marker-end="url(#ah-t)"></line>
+          <line id="vecH" class="vec-h" marker-end="url(#ah-h)"></line>
+          <circle class="robot" cx="200" cy="200" r="7"></circle>
+          <g id="hHandle" class="handle" tabindex="-1">
+            <circle class="handle-ring" r="16"></circle>
+            <circle class="handle-h" r="7"></circle>
+          </g>
+          <text id="lblH" class="svg-text">h (진행 방향)</text>
+          <g id="tHandle" class="handle" tabindex="-1">
+            <circle class="handle-ring" r="18"></circle>
+            <circle class="handle-t" r="8"></circle>
+          </g>
+          <text id="lblT" class="svg-text">목표</text>
+          <text id="lblProj" class="svg-text small">h 방향으로 비춘 길이 = h·t</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="panel">
+      <div class="card">
+        <p class="label">판정</p>
+        <div class="verdict">
+          <span id="verdict" class="pill front">앞</span>
+          <span id="verdictSub" class="side-note"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="label">계산</p>
+        <div class="calc" id="calc"></div>
+      </div>
+
+      <div class="card controls">
+        <p class="label" style="margin:0">직접 조절하기</p>
+        <div class="row"><label for="heading">진행 방향</label><input id="heading" type="range" min="0" max="359" step="1" value="0"><output id="headingOut">0°</output></div>
+        <div class="row"><label for="tx">목표 x</label><input id="tx" type="range" min="-4.5" max="4.5" step="0.5" value="3"><output id="txOut">3.0</output></div>
+        <div class="row"><label for="ty">목표 y</label><input id="ty" type="range" min="-4.5" max="4.5" step="0.5" value="2"><output id="tyOut">2.0</output></div>
+        <div class="presets" aria-label="예시 위치">
+          <button id="p1" type="button" data-x="3" data-y="0">정면</button>
+          <button id="p2" type="button" data-x="2" data-y="3">비스듬히 앞</button>
+          <button id="p3" type="button" data-x="0" data-y="3">바로 옆</button>
+          <button id="p4" type="button" data-x="-2" data-y="2.5">비스듬히 뒤</button>
+          <button id="p5" type="button" data-x="-3" data-y="0">정반대</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="label">좌우는? <span class="tag">덧붙인 내용</span></p>
+        <div id="leftRight"></div>
+        <p class="side-note" style="margin:6px 0 0">내적은 앞뒤만 알려 줘요. 왼쪽, 오른쪽은 2차원 외적 <span class="mono">hₓt_y − h_y tₓ</span>의 부호로 봐요. 양수면 왼쪽, 음수면 오른쪽이에요.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h2>읽는 법</h2>
+      <ul>
+        <li><b>부호</b>는 앞뒤를 알려 줘요. 양수면 사잇각이 90° 미만이라 앞, 음수면 90° 초과라 뒤, 0이면 정확히 옆이에요.</li>
+        <li>여기서 <b>앞</b>은 "정면"이 아니라 점선 경계 기준의 <b>앞쪽 절반</b>이에요. 거의 옆에 있어도 조금만 앞이면 양수예요.</li>
+        <li><b>얼마나 어긋났는지</b>는 부호가 아니라 <span class="mono">cos θ</span>의 크기로 봐요. 1에 가까울수록 정면, 0에 가까울수록 옆이에요.</li>
+        <li>굵은 색 막대가 <b>h 방향으로 비춘 길이</b>예요. h가 단위벡터라 이 길이가 곧 <span class="mono">h·t</span>예요.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>로보틱스에서 <span class="tag">덧붙인 연결</span></h2>
+      <ul>
+        <li><b>목표가 뒤에 있으면 후진하거나 돌기:</b> 이동 로봇이 경로점의 앞뒤를 판단할 때 <span class="mono">h·t</span>의 부호를 써요.</li>
+        <li><b>센서 시야각 확인:</b> 시야각이 120°라면 <span class="mono">cos θ &gt; cos 60° = 0.5</span>인지 보면 돼요. 각도를 직접 구하는 arccos가 필요 없어요.</li>
+        <li><b>각도를 구할 때 주의:</b> 수치 오차로 <span class="mono">cos θ</span>가 1을 살짝 넘으면 arccos가 실패해요. 그래서 [−1, 1]로 잘라서(clamp) 넣어요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var S = 36, C = 200, L = 30;
+  var state = { hd: 0, tx: 3, ty: 2 };
+  var $ = function (id) { return document.getElementById(id); };
+  var X = function (x) { return C + x * S; };
+  var Y = function (y) { return C - y * S; };
+  var f = function (n, d) { var v = n.toFixed(d === undefined ? 2 : d); return v === "-0.00" || v === "-0.0" ? v.slice(1) : v; };
+
+  var grid = $("grid");
+  for (var i = -5; i <= 5; i++) {
+    if (i === 0) continue;
+    var a = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    a.setAttribute("x1", X(i)); a.setAttribute("x2", X(i)); a.setAttribute("y1", 0); a.setAttribute("y2", 400);
+    var b = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    b.setAttribute("y1", Y(i)); b.setAttribute("y2", Y(i)); b.setAttribute("x1", 0); b.setAttribute("x2", 400);
+    grid.appendChild(a); grid.appendChild(b);
+  }
+
+  function pts(arr) { return arr.map(function (p) { return X(p[0]) + "," + Y(p[1]); }).join(" "); }
+  function setLine(el, x1, y1, x2, y2) {
+    el.setAttribute("x1", X(x1)); el.setAttribute("y1", Y(y1)); el.setAttribute("x2", X(x2)); el.setAttribute("y2", Y(y2));
+  }
+  function place(el, x, y, dx, dy) { el.setAttribute("x", X(x) + (dx || 0)); el.setAttribute("y", Y(y) + (dy || 0)); }
+
+  function render() {
+    var r = state.hd * Math.PI / 180;
+    var h = [Math.cos(r), Math.sin(r)], p = [-h[1], h[0]];
+    var t = [state.tx, state.ty];
+    var dot = h[0] * t[0] + h[1] * t[1];
+    var len = Math.hypot(t[0], t[1]);
+    var cross = h[0] * t[1] - h[1] * t[0];
+    var tol = 1e-6;
+
+    $("hpFront").setAttribute("points", pts([[p[0] * L, p[1] * L], [p[0] * L + h[0] * L, p[1] * L + h[1] * L], [-p[0] * L + h[0] * L, -p[1] * L + h[1] * L], [-p[0] * L, -p[1] * L]]));
+    $("hpBack").setAttribute("points", pts([[p[0] * L, p[1] * L], [p[0] * L - h[0] * L, p[1] * L - h[1] * L], [-p[0] * L - h[0] * L, -p[1] * L - h[1] * L], [-p[0] * L, -p[1] * L]]));
+    setLine($("divider"), -p[0] * L, -p[1] * L, p[0] * L, p[1] * L);
+    place($("lblFront"), h[0] * 3.6 + p[0] * 3.2, h[1] * 3.6 + p[1] * 3.2, -34, 4);
+    place($("lblBack"), -h[0] * 3.6 + p[0] * 3.2, -h[1] * 3.6 + p[1] * 3.2, -34, 4);
+
+    var hx = h[0] * 2, hy = h[1] * 2;
+    setLine($("vecH"), 0, 0, hx * 0.93, hy * 0.93);
+    $("hHandle").setAttribute("transform", "translate(" + X(hx) + "," + Y(hy) + ")");
+    place($("lblH"), hx + h[0] * 0.45, hy + h[1] * 0.45, -30, 4);
+
+    var foot = [h[0] * dot, h[1] * dot];
+    setLine($("proj"), 0, 0, foot[0], foot[1]);
+    $("proj").setAttribute("class", "proj " + (dot >= 0 ? "front" : "back"));
+    setLine($("projGuide"), t[0], t[1], foot[0], foot[1]);
+    place($("lblProj"), foot[0] / 2 - p[0] * 0.55, foot[1] / 2 - p[1] * 0.55, -60, 4);
+    $("lblProj").style.display = Math.abs(dot) > 0.6 ? "" : "none";
+
+    if (len > tol) {
+      var tr = 0.92;
+      setLine($("vecT"), 0, 0, t[0] - t[0] / len * 0.3 * tr, t[1] - t[1] / len * 0.3 * tr);
+    } else { setLine($("vecT"), 0, 0, 0, 0); }
+    $("tHandle").setAttribute("transform", "translate(" + X(t[0]) + "," + Y(t[1]) + ")");
+    place($("lblT"), t[0], t[1], 12, -10);
+
+    var arc = $("arc"), lt = $("lblTheta");
+    if (len > tol) {
+      var a1 = r, a2 = Math.atan2(t[1], t[0]);
+      var d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d <= -Math.PI) d += 2 * Math.PI;
+      var R = 0.85;
+      var sx = X(R * Math.cos(a1)), sy = Y(R * Math.sin(a1)), ex = X(R * Math.cos(a1 + d)), ey = Y(R * Math.sin(a1 + d));
+      arc.setAttribute("d", "M" + sx + "," + sy + " A" + (R * S) + "," + (R * S) + " 0 0," + (d > 0 ? 0 : 1) + " " + ex + "," + ey);
+      var mid = a1 + d / 2;
+      place(lt, 1.25 * Math.cos(mid), 1.25 * Math.sin(mid), -4, 4);
+      arc.style.display = lt.style.display = "";
+    } else { arc.style.display = lt.style.display = "none"; }
+
+    var v = $("verdict"), vs = $("verdictSub");
+    var cos = len > tol ? Math.max(-1, Math.min(1, dot / len)) : NaN;
+    var th = Math.acos(cos) * 180 / Math.PI;
+    if (len <= tol) { v.textContent = "판정 불가"; v.className = "pill side"; vs.textContent = "목표가 로봇 위치와 같아서 방향이 없어요."; }
+    else if (Math.abs(dot) < 1e-9) { v.textContent = "정확히 옆"; v.className = "pill side"; vs.textContent = "h·t = 0, θ = 90°"; }
+    else if (dot > 0) { v.textContent = "앞"; v.className = "pill front"; vs.textContent = "h·t > 0, θ < 90°"; }
+    else { v.textContent = "뒤"; v.className = "pill back"; vs.textContent = "h·t < 0, θ > 90°"; }
+
+    $("calc").innerHTML =
+      "<div>h = (" + f(h[0]) + ", " + f(h[1]) + ")   ‖h‖ = 1</div>" +
+      "<div>t = (" + f(t[0], 1) + ", " + f(t[1], 1) + ")   ‖t‖ = " + f(len) + "</div>" +
+      "<div class='em'>h·t = " + f(h[0]) + "×" + f(t[0], 1) + " + " + f(h[1]) + "×" + f(t[1], 1) + " = " + f(dot) + "</div>" +
+      (len > tol ? "<div class='em'>cos θ = " + f(dot) + " / (1 × " + f(len) + ") = " + f(cos, 3) + "</div><div>θ = " + f(th, 1) + "°</div>" : "<div>t가 영벡터라 θ를 정할 수 없어요</div>");
+
+    var lr = $("leftRight");
+    if (len <= tol) lr.textContent = "목표가 로봇 위치와 같아요.";
+    else if (Math.abs(cross) < 1e-9) lr.innerHTML = "<b>일직선</b> (외적 = 0)";
+    else lr.innerHTML = "<b>" + (cross > 0 ? "왼쪽" : "오른쪽") + "</b> (외적 = " + f(cross) + ")";
+
+    $("heading").value = state.hd; $("headingOut").textContent = state.hd + "°";
+    $("tx").value = state.tx; $("txOut").textContent = f(state.tx, 1);
+    $("ty").value = state.ty; $("tyOut").textContent = f(state.ty, 1);
+  }
+
+  var svg = $("plane"), drag = null;
+  function toWorld(ev) {
+    var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    var m = svg.getScreenCTM(); if (!m) return [0, 0];
+    var q = pt.matrixTransform(m.inverse());
+    return [(q.x - C) / S, (C - q.y) / S];
+  }
+  function startDrag(which) {
+    return function (ev) { drag = which; ev.preventDefault(); try { svg.setPointerCapture(ev.pointerId); } catch (e) {} move(ev); };
+  }
+  function move(ev) {
+    if (!drag) return;
+    var w = toWorld(ev);
+    if (drag === "t") {
+      state.tx = Math.max(-4.5, Math.min(4.5, Math.round(w[0] * 10) / 10));
+      state.ty = Math.max(-4.5, Math.min(4.5, Math.round(w[1] * 10) / 10));
+    } else {
+      var deg = Math.round(Math.atan2(w[1], w[0]) * 180 / Math.PI);
+      state.hd = (deg + 360) % 360;
+    }
+    render();
+  }
+  $("tHandle").addEventListener("pointerdown", startDrag("t"));
+  $("hHandle").addEventListener("pointerdown", startDrag("h"));
+  svg.addEventListener("pointermove", move);
+  svg.addEventListener("pointerup", function () { drag = null; });
+  svg.addEventListener("pointercancel", function () { drag = null; });
+
+  $("heading").addEventListener("input", function (e) { state.hd = +e.target.value; render(); });
+  $("tx").addEventListener("input", function (e) { state.tx = +e.target.value; render(); });
+  $("ty").addEventListener("input", function (e) { state.ty = +e.target.value; render(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function (b) {
+    b.addEventListener("click", function () { state.hd = 0; state.tx = +b.dataset.x; state.ty = +b.dataset.y; render(); });
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
