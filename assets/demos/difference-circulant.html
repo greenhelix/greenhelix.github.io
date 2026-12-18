@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+.mat { font-family: var(--font-mono); font-size: 0.9rem; display: grid; grid-template-columns: repeat(3, 3.2em); gap: 2px 0; justify-content: start; margin-top: 8px; }
+.mat span { text-align: right; padding-right: 0.6em; font-variant-numeric: tabular-nums; }
+.mat .k1 { color: var(--c1); } .mat .k2 { color: var(--c2); } .mat .k3 { color: var(--c3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>차분 행렬 A와 순환 행렬 C: 결과 b가 갈 수 있는 곳</h1>
+    <p class="lead">두 행렬은 1행 하나만 달라요. x를 움직이면 b = Mx가 세 열을 이어 붙인 끝점으로 그려져요. <b>A는 b를 공간 어디로든 보낼 수 있고, C는 b가 초록 평면을 절대 벗어나지 못해요.</b> 그림을 끌면 돌아가요.</p>
+  </header>
+  <div class="stage">
+    <div class="box canvas-box">
+      <canvas id="cv" aria-label="3차원 좌표축, 행렬의 세 열, 열을 이어 붙인 결과 b, C일 때 b가 머무는 평면. 끌어서 시점을 돌릴 수 있음"></canvas>
+      <p class="hint">끌어서 돌려 보기 · C를 고르고 평면을 옆에서 보면 b가 납작한 선 위에만 있어요</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>행렬 고르기</h2>
+        <div class="presets" id="presets">
+          <button type="button" data-m="A" aria-pressed="true">A 차분 행렬</button>
+          <button type="button" data-m="C" aria-pressed="false">C 순환 행렬</button>
+        </div>
+        <div class="mat" id="mat"></div>
+        <p class="eq" id="rows" style="margin-top:10px"></p>
+      </div>
+      <div class="box">
+        <h2>x 움직이기</h2>
+        <div class="row"><label for="x1">x₁</label><input id="x1" type="range" min="-2" max="2" step="0.5" value="1"><output id="x1o"></output></div>
+        <div class="row"><label for="x2">x₂</label><input id="x2" type="range" min="-2" max="2" step="0.5" value="2"><output id="x2o"></output></div>
+        <div class="row"><label for="x3">x₃</label><input id="x3" type="range" min="-2" max="2" step="0.5" value="0.5"><output id="x3o"></output></div>
+        <div class="presets" style="margin-top:10px">
+          <button type="button" id="same">x = (1,1,1) 모두 같게</button>
+          <button type="button" id="rand">무작위 x</button>
+        </div>
+        <p class="eq" id="bEq" style="margin-top:10px"></p>
+        <div id="verdict" class="verdict"></div>
+      </div>
+      <div class="box legend">
+        <div><span class="sw" style="background:var(--c1)"></span>1열 × x₁</div>
+        <div><span class="sw" style="background:var(--c2)"></span>2열 × x₂</div>
+        <div><span class="sw" style="background:var(--c3)"></span>3열 × x₃</div>
+        <div><span class="sw" style="background:var(--normal)"></span>b = Mx (세 조각을 이어 붙인 끝)</div>
+        <div><span class="sw" style="background:var(--plane-line)"></span>평면 b₁+b₂+b₃ = 0</div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="box">
+      <h2>무엇이 다른가</h2>
+      <ul>
+        <li><b>A:</b> 세 열이 독립이라 b는 공간 어디든 갈 수 있어요. Ax = b는 항상 해가 딱 하나이고, 역행렬(합 행렬)이 있어요.</li>
+        <li><b>C:</b> 세 열을 더하면 0이에요(종속). 그래서 b는 성분 합이 0인 평면 위에만 있어요.</li>
+        <li>C에서 b가 평면 위에 있으면 해가 무한히 많아요. x에 (1,1,1)의 배수를 더해도 결과가 같기 때문이에요. b가 평면 밖이면 해가 없어요.</li>
+        <li>즉 C는 "무한한 공간"이 아니라 <b>갈 수 있는 곳이 좁아진</b> 행렬이에요. 그 대가로 사라진 방향 (1,1,1)이 생겨요.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>로보틱스에서 (덧붙인 연결)</h2>
+      <ul>
+        <li><b>A = 엔코더 위치 → 구간 이동량:</b> 연속된 위치의 차이가 속도예요. 거꾸로 합 행렬 S = A⁻¹은 이동량을 누적해 위치를 구하는 오도메트리예요.</li>
+        <li><b>C = 고리처럼 이어진 상대 측정:</b> 한 바퀴 돌아 제자리에 오면 상대 이동량의 합은 0이어야 해요(루프 클로저).</li>
+        <li><b>사라진 방향 (1,1,1):</b> 모든 위치에 같은 값을 더해도 상대 측정은 그대로예요. 그래서 SLAM에서는 첫 위치를 원점으로 고정해 해를 하나로 만들어요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var cv = document.getElementById("cv");
+  var yaw = -0.75, pitch = 0.38, mode = "A";
+  var M = { A: [[1, 0, 0], [-1, 1, 0], [0, -1, 1]], C: [[1, 0, -1], [-1, 1, 0], [0, -1, 1]] };
+  var $ = function (id) { return document.getElementById(id); };
+  function C(k) { return getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim(); }
+  var FONT = getComputedStyle(document.body).fontFamily;
+  function f(x, d) { var s = x.toFixed(d === undefined ? 1 : d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; }
+  function col(j) { var m = M[mode]; return [m[0][j], m[1][j], m[2][j]]; }
+  function add(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+  function sx() { return [+$("x1").value, +$("x2").value, +$("x3").value]; }
+
+  function render() {
+    var r = cv.getBoundingClientRect(); if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
+    var S = r.width / 9, cx = r.width / 2, cy = r.height / 2;
+    var ca = Math.cos(yaw), sa = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    function P(p) { var u = p[0] * ca - p[1] * sa, v = p[0] * sa + p[1] * ca; return [cx + u * S, cy - (p[2] * cp + v * sp) * S]; }
+    function line(a, b, cl, w, dash) {
+      var A = P(a), B = P(b); c.strokeStyle = cl; c.lineWidth = w || 1.5; c.lineCap = "round"; c.setLineDash(dash || []);
+      c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); c.setLineDash([]);
+    }
+    function arrow(a, b, cl, w) {
+      var A = P(a), B = P(b), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      line(a, b, cl, w); if (L < 4) return;
+      var hl = Math.min(12, L * 0.4); c.fillStyle = cl; c.beginPath(); c.moveTo(B[0], B[1]);
+      c.lineTo(B[0] - hl * Math.cos(ang - 0.42), B[1] - hl * Math.sin(ang - 0.42));
+      c.lineTo(B[0] - hl * Math.cos(ang + 0.42), B[1] - hl * Math.sin(ang + 0.42)); c.closePath(); c.fill();
+    }
+    function label(p, s, cl, dx, dy) {
+      var Q = P(p); c.font = "600 13px " + FONT; c.textAlign = "center"; c.textBaseline = "middle";
+      c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = C("surface"); c.strokeText(s, Q[0] + (dx || 0), Q[1] + (dy || 0));
+      c.fillStyle = cl; c.fillText(s, Q[0] + (dx || 0), Q[1] + (dy || 0));
+    }
+    var s3 = Math.sqrt(3), a = [1 / Math.SQRT2, -1 / Math.SQRT2, 0], b = [1 / Math.sqrt(6), 1 / Math.sqrt(6), -2 / Math.sqrt(6)], L = 3.4;
+    var o = [0, 0, 0];
+    if (mode === "C") {
+      var cr = [add(add(o, a, L), b, L), add(add(o, a, -L), b, L), add(add(o, a, -L), b, -L), add(add(o, a, L), b, -L)];
+      c.beginPath(); cr.forEach(function (p, i) { var Q = P(p); if (i) c.lineTo(Q[0], Q[1]); else c.moveTo(Q[0], Q[1]); });
+      c.closePath(); c.fillStyle = C("plane"); c.fill();
+      for (var k = -L; k <= L + 1e-9; k += 1.0) {
+        line(add(add(o, a, k), b, -L), add(add(o, a, k), b, L), C("plane-line"), 0.6);
+        line(add(add(o, b, k), a, -L), add(add(o, b, k), a, L), C("plane-line"), 0.6);
+      }
+    }
+    [[[3.5, 0, 0], "b₁"], [[0, 3.5, 0], "b₂"], [[0, 0, 3.5], "b₃"]].forEach(function (q) {
+      line(o, q[0].map(function (v) { return -v * 0.7; }), C("axis"), 1, [3, 4]);
+      arrow(o, q[0], C("axis"), 1.2); label(q[0], q[1], C("muted"), 0, -12);
+    });
+    var x = sx(), cols = ["c1", "c2", "c3"], p = o;
+    for (var j = 0; j < 3; j++) {
+      var q = add(p, col(j), x[j]);
+      if (x[j] !== 0) arrow(p, q, C(cols[j]), 2.6);
+      p = q;
+    }
+    arrow(o, p, C("normal"), 3.4); label(p, "b", C("normal"), 12, -10);
+    var O = P(o); c.beginPath(); c.arc(O[0], O[1], 3.5, 0, Math.PI * 2); c.fillStyle = C("fg"); c.fill();
+
+    var m = M[mode], h = "";
+    for (var i = 0; i < 3; i++) for (j = 0; j < 3; j++) h += "<span class=\"k" + (j + 1) + "\">" + m[i][j] + "</span>";
+    $("mat").innerHTML = h;
+    $("rows").textContent = mode === "A" ? "b = (x₁, x₂−x₁, x₃−x₂)" : "b = (x₁−x₃, x₂−x₁, x₃−x₂)";
+    var sum = p[0] + p[1] + p[2];
+    $("bEq").textContent = "b = (" + p.map(function (v) { return f(v); }).join(", ") + ")   b₁+b₂+b₃ = " + f(sum);
+    var v = $("verdict");
+    if (mode === "C") {
+      var zero = Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]) < 1e-9 && (x[0] || x[1] || x[2]);
+      v.className = "verdict on";
+      v.textContent = zero ? "x ≠ 0인데 Cx = 0이에요. 모든 성분이 같으면 차이가 전부 0이 돼요" : "성분 합이 항상 0 → b는 평면을 벗어나지 못해요";
+    } else {
+      v.className = "verdict off";
+      v.textContent = "성분 합 = x₃ → x₃를 움직이면 b가 평면 밖으로 나가요. 공간 전체가 가능해요";
+    }
+    ["x1", "x2", "x3"].forEach(function (id) { $(id + "o").textContent = f(+$(id).value); });
+  }
+  var drag = null;
+  cv.addEventListener("pointerdown", function (ev) { drag = [ev.clientX, ev.clientY, yaw, pitch]; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); });
+  cv.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    yaw = drag[2] - (ev.clientX - drag[0]) * 0.01;
+    pitch = Math.max(-1.45, Math.min(1.45, drag[3] + (ev.clientY - drag[1]) * 0.01));
+    render();
+  });
+  ["pointerup", "pointercancel"].forEach(function (k) { cv.addEventListener(k, function () { drag = null; }); });
+  ["x1", "x2", "x3"].forEach(function (id) { $(id).addEventListener("input", render); });
+  Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (btn) {
+    btn.addEventListener("click", function () {
+      mode = btn.dataset.m;
+      Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (z) { z.setAttribute("aria-pressed", z === btn ? "true" : "false"); });
+      render();
+    });
+  });
+  function setx(v) { ["x1", "x2", "x3"].forEach(function (id, i) { $(id).value = v[i]; }); render(); }
+  $("same").addEventListener("click", function () { setx([1, 1, 1]); });
+  $("rand").addEventListener("click", function () { setx([0, 1, 2].map(function () { return Math.round((Math.random() * 4 - 2) * 2) / 2; })); });
+  render();
+  window.addEventListener("resize", render);
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render); } catch (e) {}
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+})();
+</script>
+</body>
+</html>
