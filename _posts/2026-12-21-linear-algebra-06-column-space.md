@@ -41,25 +41,25 @@ description: 스트랭 선형대수 1.3절. 선형독립, 선형종속, 열공�
 
 ## 교재 예시 세 개
 
-행렬은 행 순서로 적었다. 독립인지 종속인지는 "한 열을 나머지 열로 만들 수 있나?"를 보면 된다.
+교재에 나온 행렬 그대로다. 독립인지 종속인지는 "한 열을 나머지 열로 만들 수 있나?"를 보면 된다.
 
 $$
-A_1 = \begin{bmatrix} 1 & 2 & 3 \\ 0 & 4 & 5 \\ 0 & 0 & 6 \end{bmatrix}
+A_1 = \begin{bmatrix} 1 & 0 & 0 \\ 2 & 4 & 0 \\ 3 & 5 & 6 \end{bmatrix}
 \quad
-A_2 = \begin{bmatrix} 1 & 2 & 3 \\ 1 & 4 & 5 \\ 6 & 0 & 6 \end{bmatrix}
+A_2 = \begin{bmatrix} 1 & 1 & 6 \\ 2 & 4 & 0 \\ 3 & 5 & 6 \end{bmatrix}
 \quad
-A_3 = \begin{bmatrix} 1 & 2 & 5 \\ 3 & 6 & 15 \\ 4 & 8 & 20 \end{bmatrix}
+A_3 = \begin{bmatrix} 1 & 3 & 4 \\ 2 & 6 & 8 \\ 5 & 15 & 20 \end{bmatrix}
 $$
 
 | 예시 | 열 사이 관계 | 계수 | 열공간 | 행렬식 |
 |---|---|---|---|---|
 | $$A_1$$ | 없음 | 3 | 공간 전체 | 24 |
-| $$A_2$$ | 3열 = 1열 + 2열 | 2 | 평면 | 0 |
-| $$A_3$$ | 2열 = 2×1열, 3열 = 5×1열 | 1 | 직선 | 0 |
+| $$A_2$$ | 3열 = 12×1열 − 6×2열 | 2 | 평면 | 0 |
+| $$A_3$$ | 2열 = 3×1열, 3열 = 4×1열 | 1 | 직선 | 0 |
 
-- **$$A_1$$ (독립):** 위 삼각형 모양이라 $$A_1\mathbf{x} = \mathbf{0}$$을 아래 행부터 풀면 $$6x_3 = 0$$, $$x_2 = 0$$, $$x_1 = 0$$이 차례로 나온다. 해가 0뿐이니 독립이다.
-- **$$A_2$$ (종속):** 각 행에서 1열 + 2열 = 3열이다($$1+2=3$$, $$1+4=5$$, $$6+0=6$$). 그래서 $$\mathbf{x} = (1, 1, -1)$$이면 $$A_2\mathbf{x} = \mathbf{0}$$이다.
-- **$$A_3$$ (종속):** 모든 열이 1열 $$(1,3,4)$$의 배수라 방향이 하나뿐이다.
+- **$$A_1$$ (독립):** 아래 삼각형 모양이라 $$A_1\mathbf{x} = \mathbf{0}$$을 위 행부터 풀면 $$x_1 = 0$$, $$2x_1 + 4x_2 = 0$$에서 $$x_2 = 0$$, 마지막 행에서 $$x_3 = 0$$이 차례로 나온다. 해가 0뿐이니 독립이다.
+- **$$A_2$$ (종속):** 1열 $$(1,2,3)$$과 2열 $$(1,4,5)$$로 3열 $$(6,0,6)$$을 만들 수 있다. $$a(1,2,3) + b(1,4,5) = (6,0,6)$$을 첫 두 성분으로 풀면 $$a = 12$$, $$b = -6$$이고, 셋째 성분도 $$36 - 30 = 6$$으로 맞는다. 그래서 $$\mathbf{x} = (12, -6, -1)$$이면 $$A_2\mathbf{x} = \mathbf{0}$$이다.
+- **$$A_3$$ (종속):** 2열은 1열 $$(1,2,5)$$의 3배, 3열은 4배다. 방향이 하나뿐이다.
 
 ## 열공간이 3차원이면 육면체인가?
 
@@ -84,15 +84,15 @@ $$
 2. 0이 아닌 $$\mathbf{x}$$로 $$A\mathbf{x} = \mathbf{0}$$을 만들 수 있나?
 
 $$
-A_4 = \begin{bmatrix} 1&0&0&0 \\ 1&1&0&0 \\ 1&1&1&0 \\ 1&1&1&1 \end{bmatrix}
+A_4 = \begin{bmatrix} 1&1&1&1 \\ 0&1&1&1 \\ 0&0&1&1 \\ 0&0&0&1 \end{bmatrix}
 \qquad
-A_5 = \begin{bmatrix} 1&0&0&1 \\ 1&1&0&0 \\ 0&1&1&0 \\ 0&0&1&1 \end{bmatrix}
+A_5 = \begin{bmatrix} 1&1&0&0 \\ 0&1&1&0 \\ 0&0&1&1 \\ 1&0&0&1 \end{bmatrix}
 $$
 
 **$$A_4$$는 독립이다.**
-- 아래 삼각형 모양이고 대각선이 모두 1이다.
-- $$A_4\mathbf{x} = \mathbf{0}$$을 위 행부터 풀면 $$x_1 = 0$$, $$x_1 + x_2 = 0$$에서 $$x_2 = 0$$, 이렇게 차례로 모두 0이 된다.
-- 계수는 4이고 열공간은 4차원 공간 전체다. 이 행렬은 4×4 **합 행렬**(차분 행렬의 역행렬)이기도 하다.
+- 위 삼각형 모양이고 대각선이 모두 1이다.
+- $$A_4\mathbf{x} = \mathbf{0}$$을 아래 행부터 풀면 $$x_4 = 0$$, $$x_3 + x_4 = 0$$에서 $$x_3 = 0$$, 이렇게 차례로 모두 0이 된다.
+- 계수는 4이고 열공간은 4차원 공간 전체다.
 
 **$$A_5$$는 종속이다.**
 - 각 행에 1이 두 개씩, 끝과 처음이 이어진 고리 모양이다. #5 글의 순환 행렬과 같은 구조다.
@@ -110,7 +110,7 @@ $$
 ```python
 import numpy as np
 
-A5 = np.array([[1,0,0,1],[1,1,0,0],[0,1,1,0],[0,0,1,1]])
+A5 = np.array([[1,1,0,0],[0,1,1,0],[0,0,1,1],[1,0,0,1]])
 print(np.linalg.matrix_rank(A5))
 ```
 
@@ -129,4 +129,4 @@ print(np.linalg.matrix_rank(A5))
 
 ## 🇺🇸 Summary
 
-Notes from Section 1.3 of Strang's *Introduction to Linear Algebra* on independence, dependence and the column space, with a Korean–English glossary. The column space is by definition the span of the columns (all their linear combinations), always contains the origin, and is defined whether or not the columns are independent. Three 3×3 examples show rank 3 (the whole space), rank 2 (a plane, third column = first + second) and rank 1 (a line). A "three-dimensional column space" is not a box: combinations with coefficients from 0 to 1 form a parallelepiped whose volume is the absolute determinant, and free coefficients stretch it to fill all of space; dependent columns flatten the box to zero volume. An interactive 3D demo shows all three cases. For 4×4 examples that cannot be drawn, the same test works in any dimension: the lower-triangular sum matrix has only the zero solution to Ax = 0 and is independent, while a cyclic matrix is sent to zero by (1, −1, 1, −1) and has rank 3, which `numpy.linalg.matrix_rank` confirms. Robotics links, marked as the author's own extension, cover Jacobian rank and singularities in a 6-axis arm and observability of sensor measurements on a farm robot.
+Notes from Section 1.3 of Strang's *Introduction to Linear Algebra* on independence, dependence and the column space, with a Korean–English glossary. The column space is by definition the span of the columns (all their linear combinations), always contains the origin, and is defined whether or not the columns are independent. Three 3×3 examples show rank 3 (the whole space), rank 2 (a plane, the third column is a combination of the first two) and rank 1 (a line). A "three-dimensional column space" is not a box: combinations with coefficients from 0 to 1 form a parallelepiped whose volume is the absolute determinant, and free coefficients stretch it to fill all of space; dependent columns flatten the box to zero volume. An interactive 3D demo shows all three cases. For 4×4 examples that cannot be drawn, the same test works in any dimension: the upper-triangular matrix of ones has only the zero solution to Ax = 0 and is independent, while a cyclic matrix is sent to zero by (1, −1, 1, −1) and has rank 3, which `numpy.linalg.matrix_rank` confirms. Robotics links, marked as the author's own extension, cover Jacobian rank and singularities in a 6-axis arm and observability of sensor measurements on a farm robot.
