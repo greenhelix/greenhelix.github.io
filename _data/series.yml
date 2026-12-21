@@ -33,7 +33,7 @@ codetools:
 linear-algebra:
   title: "선형대수 — 스트랭 교재와 로보틱스 관점"
   source: "repo greenhelix/math (linear-algebra/ 노트) — 교재 문제 원문과 풀이집 문장은 옮기지 않음"
-  synced_through: 2026-12-18
+  synced_through: 2026-12-21
   groups:
     - { key: basics,  title: "기초 도구 (삼각함수·기호, 계속 업데이트)" }
     - { key: concept, title: "개념 정리 (교재 노트)" }

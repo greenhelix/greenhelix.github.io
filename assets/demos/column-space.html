@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>열공간: 독립, 종속, 평행육면체</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 왼쪽 3D 캔버스, 오른쪽 예시 선택, x 슬라이더, 판정 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #e1e6ec; --axis: #9aa5b3;
+  --plane: rgba(13,127,113,0.16); --plane-line: #0d7f71; --normal: #2c55c9; --on: #0d7f71; --off: #b8364b; --inplane: #8a4fc4; --c1: #c26a12; --c2: #8a4fc4; --c3: #2c7fb8; --code-bg: #eef1f5;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.02rem; margin: 0 0 8px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 66ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.box { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px; min-width: 0; }
+.canvas-box { padding: 8px; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; touch-action: none; cursor: grab; }
+.hint { font-size: 0.8rem; color: var(--muted); padding: 6px 4px 0; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.86rem; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--fg); cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--normal); color: var(--normal); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--normal); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 3em; gap: 10px; align-items: center; margin-top: 6px; }
+.row output { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--normal); }
+.eq { font-family: var(--font-mono); font-size: 0.9rem; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.verdict { margin-top: 10px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.verdict.on { color: var(--on); background: var(--plane); }
+.verdict.off { color: var(--off); border: 1px solid var(--off); }
+.legend { display: grid; gap: 4px; font-size: 0.88rem; }
+.sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.92rem; }
+.mono { font-family: var(--font-mono); font-size: 0.9em; }
+
+.mat { font-family: var(--font-mono); font-size: 0.9rem; display: grid; grid-template-columns: repeat(3, 3.2em); gap: 2px 0; justify-content: start; margin-top: 8px; }
+.mat span { text-align: right; padding-right: 0.6em; font-variant-numeric: tabular-nums; }
+.mat .k1 { color: var(--c1); } .mat .k2 { color: var(--c2); } .mat .k3 { color: var(--c3); }
+
+.colv { font-family: var(--font-mono); font-size: 0.86rem; display: grid; gap: 2px; margin-top: 8px; }
+.tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>열공간: 세 열이 채우는 곳</h1>
+    <p class="lead">세 열을 0~1배씩 섞은 범위가 <b>평행육면체</b>(점선 상자)예요. 계수를 마음대로(음수, 큰 수 포함) 쓰면 그 상자가 끝없이 늘어나 <b>열공간</b>이 돼요. 열이 종속이면 상자가 납작해져서 열공간도 평면이나 직선으로 줄어들어요. 그림을 끌면 돌아가요.</p>
+  </header>
+  <div class="stage">
+    <div class="box canvas-box">
+      <canvas id="cv" aria-label="3차원 좌표축, 행렬의 세 열 벡터, 세 열이 만드는 평행육면체, 열공간(공간, 평면 또는 직선), 결과 Ax. 끌어서 시점을 돌릴 수 있음"></canvas>
+      <p class="hint">끌어서 돌려 보기 · A2는 상자를 옆에서 보면 종이처럼 납작해요</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>예시 고르기</h2>
+        <div class="presets" id="presets">
+          <button type="button" data-m="A1" aria-pressed="true">A1 독립</button>
+          <button type="button" data-m="A2" aria-pressed="false">A2 종속 (평면)</button>
+          <button type="button" data-m="A3" aria-pressed="false">A3 종속 (직선)</button>
+        </div>
+        <div class="mat" id="mat"></div>
+        <div class="colv" id="cols"></div>
+      </div>
+      <div class="box">
+        <h2>x 움직이기 (b = Ax)</h2>
+        <div class="row"><label for="x1">x₁</label><input id="x1" type="range" min="-1" max="1" step="0.1" value="0.5"><output id="x1o"></output></div>
+        <div class="row"><label for="x2">x₂</label><input id="x2" type="range" min="-1" max="1" step="0.1" value="0.5"><output id="x2o"></output></div>
+        <div class="row"><label for="x3">x₃</label><input id="x3" type="range" min="-1" max="1" step="0.1" value="0.5"><output id="x3o"></output></div>
+        <p class="eq" id="bEq" style="margin-top:10px"></p>
+        <div id="verdict" class="verdict"></div>
+      </div>
+      <div class="box legend">
+        <div><span class="sw" style="background:var(--c1)"></span>1열</div>
+        <div><span class="sw" style="background:var(--c2)"></span>2열</div>
+        <div><span class="sw" style="background:var(--c3)"></span>3열</div>
+        <div><span class="sw" style="background:var(--muted)"></span>평행육면체 (계수 0~1), 부피 = |행렬식|</div>
+        <div><span class="sw" style="background:var(--plane-line)"></span>열공간 (평면 또는 직선, 실제로는 끝없이 이어짐)</div>
+        <div><span class="sw" style="background:var(--normal)"></span>b = Ax</div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="box">
+      <h2>판단 순서</h2>
+      <ul>
+        <li>한 열을 나머지 열로 만들 수 있으면 <b>종속</b>이에요. A2는 3열 = 1열 + 2열, A3는 모든 열이 1열의 배수예요.</li>
+        <li>같은 말로, 0이 아닌 x로 Ax = 0을 만들 수 있으면 종속이에요. A2는 x = (1, 1, −1)이에요.</li>
+        <li>독립인 열의 개수(계수)가 3이면 공간 전체, 2면 평면, 1이면 직선이에요.</li>
+        <li>열공간은 항상 원점을 지나요. x = 0이면 b = 0이니까요.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>상자 부피와 행렬식 (5장 미리 보기)</h2>
+      <ul>
+        <li>세 열이 만드는 평행육면체의 부피가 행렬식의 절댓값이에요. A1은 1×4×6 = 24예요.</li>
+        <li>종속이면 상자가 납작해져서 부피가 0이에요. 그래서 "행렬식 = 0이면 역행렬이 없다"가 성립해요.</li>
+        <li>로보틱스: 야코비안의 행렬식이 0에 가까워지면 특이점이에요. 어떤 방향으로는 움직일 수 없는 자세예요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var cv = document.getElementById("cv");
+  var yaw = -0.8, pitch = 0.35, mode = "A1";
+  var M = {
+    A1: [[1, 2, 3], [0, 4, 5], [0, 0, 6]],
+    A2: [[1, 2, 3], [1, 4, 5], [6, 0, 6]],
+    A3: [[1, 2, 5], [3, 6, 15], [4, 8, 20]]
+  };
+  var REL = {
+    A1: "어떤 열도 나머지로 만들 수 없어요 (위가 삼각형 모양이라 아래부터 풀면 x = 0뿐)",
+    A2: "3열 = 1열 + 2열 → x = (1, 1, −1)이면 Ax = 0",
+    A3: "2열 = 2 × 1열, 3열 = 5 × 1열 → 방향이 하나뿐"
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  function C(k) { return getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim(); }
+  var FONT = getComputedStyle(document.body).fontFamily;
+  function f(x, d) { var s = x.toFixed(d === undefined ? 1 : d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; }
+  function col(j) { var m = M[mode]; return [m[0][j], m[1][j], m[2][j]]; }
+  function add(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { return Math.sqrt(dot(a, a)); }
+  function unit(a) { var l = norm(a); return [a[0] / l, a[1] / l, a[2] / l]; }
+  function det() { return dot(col(0), cross(col(1), col(2))); }
+  function rank() {
+    if (Math.abs(det()) > 1e-9) return 3;
+    var c = [col(0), col(1), col(2)];
+    if (norm(cross(c[0], c[1])) > 1e-9 || norm(cross(c[0], c[2])) > 1e-9 || norm(cross(c[1], c[2])) > 1e-9) return 2;
+    return norm(c[0]) + norm(c[1]) + norm(c[2]) > 1e-9 ? 1 : 0;
+  }
+
+  function render() {
+    var r = cv.getBoundingClientRect(); if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
+    var cs = [col(0), col(1), col(2)], o = [0, 0, 0];
+    var R = norm(add(add(cs[0], cs[1], 1), cs[2], 1));
+    cs.forEach(function (v) { R = Math.max(R, norm(v)); });
+    var S = r.width / (2.5 * R), cx = r.width / 2, cy = r.height / 2;
+    var ca = Math.cos(yaw), sa = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    function P(p) { var u = p[0] * ca - p[1] * sa, v = p[0] * sa + p[1] * ca; return [cx + u * S, cy - (p[2] * cp + v * sp) * S]; }
+    function line(a, b, cl, w, dash) {
+      var A = P(a), B = P(b); c.strokeStyle = cl; c.lineWidth = w || 1.5; c.lineCap = "round"; c.setLineDash(dash || []);
+      c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); c.setLineDash([]);
+    }
+    function arrow(a, b, cl, w) {
+      var A = P(a), B = P(b), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      line(a, b, cl, w); if (L < 4) return;
+      var hl = Math.min(12, L * 0.4); c.fillStyle = cl; c.beginPath(); c.moveTo(B[0], B[1]);
+      c.lineTo(B[0] - hl * Math.cos(ang - 0.42), B[1] - hl * Math.sin(ang - 0.42));
+      c.lineTo(B[0] - hl * Math.cos(ang + 0.42), B[1] - hl * Math.sin(ang + 0.42)); c.closePath(); c.fill();
+    }
+    function label(p, s, cl, dx, dy) {
+      var Q = P(p); c.font = "600 13px " + FONT; c.textAlign = "center"; c.textBaseline = "middle";
+      c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = C("surface"); c.strokeText(s, Q[0] + (dx || 0), Q[1] + (dy || 0));
+      c.fillStyle = cl; c.fillText(s, Q[0] + (dx || 0), Q[1] + (dy || 0));
+    }
+    var rk = rank(), E = R * 1.15;
+    if (rk === 2) {
+      var n = norm(cross(cs[0], cs[1])) > 1e-9 ? cross(cs[0], cs[1]) : (norm(cross(cs[0], cs[2])) > 1e-9 ? cross(cs[0], cs[2]) : cross(cs[1], cs[2]));
+      var u = unit(norm(cs[0]) > 1e-9 ? cs[0] : cs[1]), w = unit(cross(n, u));
+      var cr = [add(add(o, u, E), w, E), add(add(o, u, -E), w, E), add(add(o, u, -E), w, -E), add(add(o, u, E), w, -E)];
+      c.beginPath(); cr.forEach(function (p, i) { var Q = P(p); if (i) c.lineTo(Q[0], Q[1]); else c.moveTo(Q[0], Q[1]); });
+      c.closePath(); c.fillStyle = C("plane"); c.fill();
+      for (var k = -E; k <= E + 1e-9; k += E / 4) {
+        line(add(add(o, u, k), w, -E), add(add(o, u, k), w, E), C("plane-line"), 0.6);
+        line(add(add(o, w, k), u, -E), add(add(o, w, k), u, E), C("plane-line"), 0.6);
+      }
+    } else if (rk === 1) {
+      var d = unit(cs[0]);
+      line(add(o, d, -E * 1.2), add(o, d, E * 1.2), C("plane-line"), 3);
+    }
+    var ax = R * 1.05;
+    [[[ax, 0, 0], "x"], [[0, ax, 0], "y"], [[0, 0, ax], "z"]].forEach(function (q) {
+      line(o, q[0].map(function (v) { return -v * 0.6; }), C("axis"), 1, [3, 4]);
+      arrow(o, q[0], C("axis"), 1.2); label(q[0], q[1], C("muted"), 0, -12);
+    });
+    function vtx(m) { var p = o; for (var j = 0; j < 3; j++) if (m & (1 << j)) p = add(p, cs[j], 1); return p; }
+    for (var m = 0; m < 8; m++) for (var j = 0; j < 3; j++) if (!(m & (1 << j))) line(vtx(m), vtx(m | (1 << j)), C("muted"), 1, [4, 4]);
+    var names = ["c1", "c2", "c3"];
+    for (j = 2; j >= 0; j--) arrow(o, cs[j], C(names[j]), 2.8);
+    for (j = 0; j < 3; j++) label(cs[j], (j + 1) + "열", C(names[j]), 14, -10);
+    var x = [+$("x1").value, +$("x2").value, +$("x3").value], b = o;
+    for (j = 0; j < 3; j++) b = add(b, cs[j], x[j]);
+    if (norm(b) > 1e-9) arrow(o, b, C("normal"), 3.4);
+    label(b, "b", C("normal"), 12, 10);
+    var O = P(o); c.beginPath(); c.arc(O[0], O[1], 3.5, 0, Math.PI * 2); c.fillStyle = C("fg"); c.fill();
+
+    var mm = M[mode], h = "";
+    for (var i = 0; i < 3; i++) for (j = 0; j < 3; j++) h += "<span class=\"k" + (j + 1) + "\">" + mm[i][j] + "</span>";
+    $("mat").innerHTML = h;
+    $("cols").innerHTML = cs.map(function (v, j) { return "<span class=\"k" + (j + 1) + "\" style=\"color:var(--" + names[j] + ")\">" + (j + 1) + "열 = (" + v.join(", ") + ")</span>"; }).join("");
+    $("bEq").textContent = "b = (" + b.map(function (v) { return f(v); }).join(", ") + ")   행렬식 = " + f(det(), 0);
+    var space = ["점", "직선", "평면", "공간 전체"][rk];
+    var vd = $("verdict");
+    vd.className = "verdict " + (rk === 3 ? "on" : "off");
+    vd.textContent = "계수 " + rk + " → 열공간 = " + space + ". " + REL[mode];
+    ["x1", "x2", "x3"].forEach(function (id) { $(id + "o").textContent = f(+$(id).value); });
+  }
+  var drag = null;
+  cv.addEventListener("pointerdown", function (ev) { drag = [ev.clientX, ev.clientY, yaw, pitch]; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); });
+  cv.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    yaw = drag[2] - (ev.clientX - drag[0]) * 0.01;
+    pitch = Math.max(-1.45, Math.min(1.45, drag[3] + (ev.clientY - drag[1]) * 0.01));
+    render();
+  });
+  ["pointerup", "pointercancel"].forEach(function (k) { cv.addEventListener(k, function () { drag = null; }); });
+  ["x1", "x2", "x3"].forEach(function (id) { $(id).addEventListener("input", render); });
+  Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (btn) {
+    btn.addEventListener("click", function () {
+      mode = btn.dataset.m;
+      Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (z) { z.setAttribute("aria-pressed", z === btn ? "true" : "false"); });
+      render();
+    });
+  });
+  render();
+  window.addEventListener("resize", render);
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render); } catch (e) {}
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+})();
+</script>
+</body>
+</html>
