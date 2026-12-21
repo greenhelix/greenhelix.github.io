@@ -146,6 +146,14 @@ rref가 빛나는 곳은 정수나 기호로 된 작은 행렬이다. 예를 들
 
 $$\det\begin{bmatrix}a&b\\c&d\end{bmatrix} = ad - bc$$, 열이 만드는 평행사변형(3D는 평행육면체)의 넓이 배율이다. 0이면 열이 종속이고 역행렬이 없다. 로봇에서는 $$\det J = 0$$이 특이점이고, 회전 행렬은 $$\det = +1$$이다. 캘리브레이션 결과가 −1이면 축 하나가 뒤집힌 것이다 (5장).
 
+## 로보틱스에서는 (덧붙인 연결)
+
+**회전 순서 (AB ≠ BA):** 위에서 숫자로 본 "y90° → x90°"와 "x90° → y90°"를 그리퍼로 직접 돌려 본다. 진행 슬라이더를 0에서 2로 옮기면 두 단계 회전이 차례로 일어난다.
+
+<iframe src="/assets/demos/rotation-order.html" title="회전 순서와 AB ≠ BA" loading="lazy" style="width:100%;height:1130px;border:1px solid rgba(127,127,127,.35);border-radius:8px;"></iframe>
+
+**변환 묶기 (결합법칙):** 로봇팔 끝점은 $$T = T_1T_2$$로 구하고, 이 T를 한 번 만들어 두면 그리퍼 앞의 점 여러 개를 T 하나로 옮길 수 있다. 끝점 속도는 야코비안의 열을 섞어 만든다 (열 관점). 2관절 팔 그림은 [여기](/assets/demos/robot-arm-jacobian.html){:target="_blank"}에서 볼 수 있다.
+
 ## 1장 한 장 요약
 
 | 절 | 핵심 | 로보틱스에서 |

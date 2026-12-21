@@ -58,6 +58,10 @@ print(np.degrees(np.arccos(cos_theta)))       # 약 12.93
 
 내적은 두 방향이 얼마나 같은 쪽을 향하는지 재는 도구다. 로봇 팔이 목표 방향을 향하고 있는지, 센서의 방향 벡터가 기준 방향과 얼마나 벌어졌는지를 `cos θ` 하나로 판단할 수 있다.
 
+아래 그림에서 사례를 골라 직접 움직여 볼 수 있다. 목표점 조향에서는 목표가 로봇 앞인지(내적의 부호), 센서 시야각에서는 물체가 시야 안인지(cos θ와 기준값 비교)를 본다.
+
+<iframe src="/assets/demos/dot-cross-robotics.html" title="로봇 코드 속 내적과 외적 사례" loading="lazy" style="width:100%;height:1250px;border:1px solid rgba(127,127,127,.35);border-radius:8px;"></iframe>
+
 ## 배운 점
 
 - 같은 개념이라도 한국어와 영어 용어를 짝지어 두면 영어 강의가 훨씬 잘 들린다.

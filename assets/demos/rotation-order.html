@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>회전 순서와 AB ≠ BA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 회전 순서와 AB ≠ BA */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #e1e6ec; --axis: #9aa5b3;
+  --plane: rgba(13,127,113,0.16); --plane-line: #0d7f71; --normal: #2c55c9; --on: #0d7f71; --off: #b8364b; --inplane: #8a4fc4; --c1: #c26a12; --c2: #8a4fc4; --c3: #2c7fb8; --code-bg: #eef1f5;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.02rem; margin: 0 0 8px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 66ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.box { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px; min-width: 0; }
+.canvas-box { padding: 8px; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; touch-action: none; cursor: grab; }
+.hint { font-size: 0.8rem; color: var(--muted); padding: 6px 4px 0; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.86rem; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--fg); cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--normal); color: var(--normal); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--normal); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 3em; gap: 10px; align-items: center; margin-top: 6px; }
+.row output { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--normal); }
+.eq { font-family: var(--font-mono); font-size: 0.9rem; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.verdict { margin-top: 10px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.verdict.on { color: var(--on); background: var(--plane); }
+.verdict.off { color: var(--off); border: 1px solid var(--off); }
+.legend { display: grid; gap: 4px; font-size: 0.88rem; }
+.sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.92rem; }
+.mono { font-family: var(--font-mono); font-size: 0.9em; }
+
+.mat { font-family: var(--font-mono); font-size: 0.9rem; display: grid; grid-template-columns: repeat(3, 3.2em); gap: 2px 0; justify-content: start; margin-top: 8px; }
+.mat span { text-align: right; padding-right: 0.6em; font-variant-numeric: tabular-nums; }
+.mat .k1 { color: var(--c1); } .mat .k2 { color: var(--c2); } .mat .k3 { color: var(--c3); }
+
+.colv { font-family: var(--font-mono); font-size: 0.86rem; display: grid; gap: 2px; margin-top: 8px; }
+.tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-right: 6px; }
+.stage2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage2 { grid-template-columns: minmax(0, 1fr); } }
+.eq { white-space: normal; margin: 6px; }
+
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>회전 순서를 바꾸면 자세가 달라진다 (AB ≠ BA)</h1>
+    <p class="lead">로봇 그리퍼(집게)를 두 번 90° 돌려요. 왼쪽은 <b>y축 먼저, 그다음 x축</b>, 오른쪽은 <b>x축 먼저, 그다음 y축</b>이에요. 같은 두 회전인데 끝 자세가 달라요. 슬라이더로 천천히 돌려 보고, 그림을 끌면 시점이 바뀌어요.</p>
+  </header>
+  <div class="box">
+    <div class="row" style="grid-template-columns: 4.5em minmax(0, 1fr) 6em;"><label for="t">진행</label><input id="t" type="range" min="0" max="2" step="0.01" value="2"><output id="to"></output></div>
+  </div>
+  <div class="stage2">
+    <div class="box canvas-box">
+      <h2 style="padding:6px 6px 0">왼쪽: y90° → x90° &nbsp;(Rₓ R_y)</h2>
+      <canvas id="cvA" aria-label="y축 먼저 회전한 뒤 x축으로 회전한 그리퍼 자세"></canvas>
+      <p class="eq" id="eqA"></p>
+    </div>
+    <div class="box canvas-box">
+      <h2 style="padding:6px 6px 0">오른쪽: x90° → y90° &nbsp;(R_y Rₓ)</h2>
+      <canvas id="cvB" aria-label="x축 먼저 회전한 뒤 y축으로 회전한 그리퍼 자세"></canvas>
+      <p class="eq" id="eqB"></p>
+    </div>
+  </div>
+  <div class="box legend">
+    <div><span class="sw" style="background:var(--c1)"></span>그리퍼 "앞" (처음 (1, 0, 0))</div>
+    <div><span class="sw" style="background:var(--c2)"></span>그리퍼 "위" (처음 (0, 0, 1))</div>
+    <div><span class="sw" style="background:var(--axis)"></span>세계 좌표축 x, y, z (고정)</div>
+  </div>
+  <div class="notes">
+    <div class="box">
+      <h2>행렬로 보면</h2>
+      <ul>
+        <li>먼저 하는 회전이 벡터에 가까이(오른쪽에) 붙어요. "y 먼저, x 나중"은 Rₓ R_y p예요.</li>
+        <li>Rₓ R_y ≠ R_y Rₓ라서 결과가 달라요. 앞 방향이 왼쪽은 (0, 1, 0), 오른쪽은 (0, 0, −1)이 돼요.</li>
+        <li>괄호는 바꿔도 돼요: (Rₓ R_y) p = Rₓ (R_y p). 두 회전을 미리 곱해 하나로 만들어 둘 수 있어요.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>실무에서</h2>
+      <ul>
+        <li>오일러 각(roll, pitch, yaw)은 숫자 세 개만으로는 자세가 정해지지 않아요. "ZYX 순서" 같은 약속이 꼭 같이 있어야 해요.</li>
+        <li>ROS tf에서 부모→자식 변환을 거꾸로 곱하면 이 그림처럼 엉뚱한 방향을 봐요. 카메라가 땅을 보거나 하늘을 보는 버그의 흔한 원인이에요.</li>
+        <li>로봇팔 순기구학 T = T₁T₂T₃…도 같은 이유로 관절 순서대로 곱해야 해요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var yaw = -0.9, pitch = 0.42;
+  function C(k) { return getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim(); }
+  var FONT = getComputedStyle(document.body).fontFamily;
+  function f(x) { var s = x.toFixed(2); s = /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; return s.replace(/\.00$/, ""); }
+  function Rx(a) { var c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; }
+  function Ry(a) { var c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; }
+  function mv(M, p) { return [0, 1, 2].map(function (i) { return M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2]; }); }
+  function mm(A, B) { return [0, 1, 2].map(function (i) { return [0, 1, 2].map(function (j) { return A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]; }); }); }
+  var H = Math.PI / 2;
+  function rotAt(order, t) {
+    var a1 = Math.min(1, t) * H, a2 = Math.max(0, t - 1) * H;
+    var first = order === "yx" ? Ry : Rx, second = order === "yx" ? Rx : Ry;
+    return mm(second(a2), first(a1));
+  }
+  function draw(cv, order, t) {
+    var r = cv.getBoundingClientRect(); if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
+    var S = r.width / 3.4, cx = r.width / 2, cy = r.height / 2 + 10;
+    var ca = Math.cos(yaw), sa = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    function P(p) { var u = p[0] * ca - p[1] * sa, v = p[0] * sa + p[1] * ca; return [cx + u * S, cy - (p[2] * cp + v * sp) * S]; }
+    function line(a, b, cl, w, dash) { var A = P(a), B = P(b); c.strokeStyle = cl; c.lineWidth = w; c.lineCap = "round"; c.setLineDash(dash || []); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); c.setLineDash([]); }
+    function arrow(b, cl, w) {
+      var o = [0, 0, 0]; line(o, b, cl, w);
+      var A = P(o), B = P(b), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      if (L < 4) return; var hl = Math.min(13, L * 0.35); c.fillStyle = cl; c.beginPath(); c.moveTo(B[0], B[1]);
+      c.lineTo(B[0] - hl * Math.cos(ang - 0.42), B[1] - hl * Math.sin(ang - 0.42)); c.lineTo(B[0] - hl * Math.cos(ang + 0.42), B[1] - hl * Math.sin(ang + 0.42)); c.closePath(); c.fill();
+    }
+    function label(p, s, cl) { var Q = P(p); c.font = "600 13px " + FONT; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = C("surface"); c.strokeText(s, Q[0], Q[1]); c.fillStyle = cl; c.fillText(s, Q[0], Q[1]); }
+    [[[1.3, 0, 0], "x"], [[0, 1.3, 0], "y"], [[0, 0, 1.3], "z"]].forEach(function (a) {
+      line([-a[0][0] * 0.6, -a[0][1] * 0.6, -a[0][2] * 0.6], a[0], C("axis"), 1.2, [4, 4]); label([a[0][0] * 1.1, a[0][1] * 1.1, a[0][2] * 1.1], a[1], C("muted"));
+    });
+    var trail = [];
+    for (var k = 0; k <= 60; k++) trail.push(mv(rotAt(order, t * k / 60), [1, 0, 0]));
+    c.strokeStyle = C("c1"); c.globalAlpha = 0.45; c.lineWidth = 2; c.setLineDash([2, 4]); c.beginPath();
+    trail.forEach(function (p, i) { var Q = P(p); if (i) c.lineTo(Q[0], Q[1]); else c.moveTo(Q[0], Q[1]); }); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    var R = rotAt(order, t), fw = mv(R, [1, 0, 0]), up = mv(R, [0, 0, 1]), sd = mv(R, [0, 1, 0]);
+    var w = 0.18, base = [[-w, -w, 0], [w, -w, 0], [w, w, 0], [-w, w, 0]].map(function (p) { return mv(R, [p[0] * 0.5, p[1], p[2]]); });
+    c.fillStyle = "rgba(127,127,127,0.25)"; c.beginPath(); base.forEach(function (p, i) { var Q = P(p); if (i) c.lineTo(Q[0], Q[1]); else c.moveTo(Q[0], Q[1]); }); c.closePath(); c.fill();
+    [[0.9, 0.12], [0.9, -0.12]].forEach(function (g) { line(mv(R, [0.15, g[1], 0]), mv(R, [g[0], g[1], 0]), C("fg"), 4); });
+    arrow(fw, C("c1"), 3.5); arrow([up[0] * 0.7, up[1] * 0.7, up[2] * 0.7], C("c2"), 3);
+    label([fw[0] * 1.18, fw[1] * 1.18, fw[2] * 1.18], "앞", C("c1")); label([up[0] * 0.88, up[1] * 0.88, up[2] * 0.88], "위", C("c2"));
+    return { fw: fw, up: up };
+  }
+  var drag = null;
+  function render() {
+    var t = +$("t").value;
+    $("to").textContent = t <= 1 ? "1단계 " + Math.round(t * 90) + "°" : "2단계 " + Math.round((t - 1) * 90) + "°";
+    var a = draw($("cvA"), "yx", t), b = draw($("cvB"), "xy", t);
+    if (a) $("eqA").innerHTML = "앞 = (" + a.fw.map(f).join(", ") + ")<br>위 = (" + a.up.map(f).join(", ") + ")";
+    if (b) $("eqB").innerHTML = "앞 = (" + b.fw.map(f).join(", ") + ")<br>위 = (" + b.up.map(f).join(", ") + ")";
+  }
+  ["cvA", "cvB"].forEach(function (id) {
+    var cv = $(id);
+    cv.addEventListener("pointerdown", function (e) { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", function (e) { if (!drag) return; yaw += (e.clientX - drag[0]) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; render(); });
+    cv.addEventListener("pointerup", function () { drag = null; });
+    cv.addEventListener("pointercancel", function () { drag = null; });
+  });
+  $("t").addEventListener("input", render);
+  window.addEventListener("resize", render);
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  render();
+})();
+</script>
+</body>
+</html>

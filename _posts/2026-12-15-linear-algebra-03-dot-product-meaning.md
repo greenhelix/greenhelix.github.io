@@ -118,7 +118,7 @@ err = np.arctan2(left, forward)    # -180° ~ 180°, +면 왼쪽으로 회전
 
 교재 범위를 넘지만, 내적과 외적이 로봇 코드에서 어떻게 쓰이는지 사례 네 개(목표점 조향, 센서 시야각, 경로 추종, 렌치 토크)를 직접 움직여 볼 수 있게 정리했다.
 
-[로봇 코드 속 내적과 외적 — 사례 4개 보기](/assets/demos/dot-cross-robotics.html){:target="_blank"}
+<iframe src="/assets/demos/dot-cross-robotics.html" title="로봇 코드 속 내적과 외적 사례" loading="lazy" style="width:100%;height:1250px;border:1px solid rgba(127,127,127,.35);border-radius:8px;"></iframe>
 
 | 연산 | 결과 | 실무에서 묻는 질문 |
 |---|---|---|

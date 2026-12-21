@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>바퀴 헛돎과 관측 가능성</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 바퀴 헛돎과 관측 가능성 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #e1e6ec; --axis: #9aa5b3;
+  --plane: rgba(13,127,113,0.16); --plane-line: #0d7f71; --normal: #2c55c9; --on: #0d7f71; --off: #b8364b; --inplane: #8a4fc4; --c1: #c26a12; --c2: #8a4fc4; --c3: #2c7fb8; --code-bg: #eef1f5;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.02rem; margin: 0 0 8px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 66ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.box { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px; min-width: 0; }
+.canvas-box { padding: 8px; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; touch-action: none; cursor: grab; }
+.hint { font-size: 0.8rem; color: var(--muted); padding: 6px 4px 0; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.86rem; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--fg); cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--normal); color: var(--normal); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--normal); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 3em; gap: 10px; align-items: center; margin-top: 6px; }
+.row output { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--normal); }
+.eq { font-family: var(--font-mono); font-size: 0.9rem; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.verdict { margin-top: 10px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.verdict.on { color: var(--on); background: var(--plane); }
+.verdict.off { color: var(--off); border: 1px solid var(--off); }
+.legend { display: grid; gap: 4px; font-size: 0.88rem; }
+.sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.92rem; }
+.mono { font-family: var(--font-mono); font-size: 0.9em; }
+
+.mat { font-family: var(--font-mono); font-size: 0.9rem; display: grid; grid-template-columns: repeat(3, 3.2em); gap: 2px 0; justify-content: start; margin-top: 8px; }
+.mat span { text-align: right; padding-right: 0.6em; font-variant-numeric: tabular-nums; }
+.mat .k1 { color: var(--c1); } .mat .k2 { color: var(--c2); } .mat .k3 { color: var(--c3); }
+
+.colv { font-family: var(--font-mono); font-size: 0.86rem; display: grid; gap: 2px; margin-top: 8px; }
+.tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-right: 6px; }
+
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>센서로 알 수 있는 것: 바퀴 헛돎과 관측 가능성</h1>
+    <p class="lead">밭고랑을 따라가는 로봇 두 대예요. 위 로봇은 진흙에서 바퀴가 헛돌고(미끄러짐 s), 아래 로봇은 안 헛돌아요. 바퀴 엔코더는 <b>바퀴 둘레 속도 = 실제 속도 v + 미끄러짐 s</b>만 재요. 그래서 두 로봇의 엔코더 값이 똑같을 수 있어요. GPS를 켜서 둘을 구분해 보세요.</p>
+  </header>
+  <div class="box canvas-box">
+    <canvas id="cv" style="aspect-ratio: 2.2 / 1; cursor: default;" aria-label="밭고랑 위 로봇 두 대가 움직이는 모습. 바퀴는 같은 속도로 돌지만 실제 이동 거리가 다름"></canvas>
+  </div>
+  <div class="stage">
+    <div class="box">
+      <h2>위 로봇 상태 x = (v, s)</h2>
+      <div class="row"><label for="v">v</label><input id="v" type="range" min="0" max="1" step="0.05" value="0.4"><output id="vo"></output></div>
+      <div class="row"><label for="s">s</label><input id="s" type="range" min="0" max="0.6" step="0.05" value="0.4"><output id="so"></output></div>
+      <p class="hint">아래 로봇은 엔코더 값이 같도록 v = (위 v + 위 s), s = 0으로 맞춰 둬요.</p>
+      <div class="presets" style="margin-top:8px"><button type="button" id="gps" aria-pressed="false">GPS 켜기</button></div>
+    </div>
+    <div class="box">
+      <h2>측정 = H x</h2>
+      <p class="eq" id="eq"></p>
+      <div id="verdict" class="verdict"></div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="box">
+      <h2>행렬로 보면</h2>
+      <ul>
+        <li>엔코더만 있으면 H = [1 1]이에요. 열 (1)과 (1)이 같아서 종속이고, 랭크 1이에요.</li>
+        <li>x = (1, −1) 방향(속도를 늘리고 미끄러짐을 같은 만큼 줄이기)은 H x = 0이에요. 이 방향의 변화는 센서에 전혀 안 잡혀요. 1.3절의 "Ax = 0이 0 말고도 해가 있다"와 같은 이야기예요.</li>
+        <li>GPS를 더하면 H = [1 1; 1 0], 랭크 2예요. 이제 s = 엔코더 − GPS로 바로 구해요.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>실무에서</h2>
+      <ul>
+        <li>이걸 <b>관측 가능성(observability)</b>이라고 해요. 상태 추정기(칼만 필터)를 설계할 때 먼저 확인해요.</li>
+        <li>농장, 잔디, 눈길처럼 바퀴가 헛도는 곳에서는 엔코더만으로 위치를 믿으면 안 돼요. RTK-GPS, 카메라(비주얼 오도메트리), IMU처럼 다른 방향을 재는 센서를 더해 랭크를 채워요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $("cv"), gps = false, t0 = null, reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function C(k) { return getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim(); }
+  var FONT = getComputedStyle(document.body).fontFamily;
+  function f(x, d) { var s = x.toFixed(d === undefined ? 2 : d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; }
+  function state() { var v = +$("v").value, s = +$("s").value; return { a: [v, s], b: [v + s, 0] }; }
+  function text() {
+    var st = state(), a = st.a, b = st.b;
+    $("vo").textContent = f(a[0]); $("so").textContent = f(a[1]);
+    $("gps").setAttribute("aria-pressed", gps ? "true" : "false"); $("gps").textContent = gps ? "GPS 끄기" : "GPS 켜기";
+    var H = gps ? "[1 1; 1 0]" : "[1 1]";
+    var ea = a[0] + a[1], eb = b[0] + b[1];
+    var h = "H = " + H + "<br>위: 엔코더 " + f(ea) + (gps ? ", GPS " + f(a[0]) : "") + "<br>아래: 엔코더 " + f(eb) + (gps ? ", GPS " + f(b[0]) : "");
+    if (gps) h += "<br>위 로봇 미끄러짐 = " + f(ea) + " − " + f(a[0]) + " = " + f(ea - a[0]);
+    $("eq").innerHTML = h;
+    var vd = $("verdict");
+    if (a[1] < 1e-9) { vd.className = "verdict on"; vd.textContent = "미끄러짐이 0이라 두 로봇이 같은 상태예요. s를 올려 보세요"; }
+    else if (!gps) { vd.className = "verdict off"; vd.textContent = "센서 값이 똑같아요: 랭크 1이라 두 상태를 구분할 수 없어요"; }
+    else { vd.className = "verdict on"; vd.textContent = "GPS 값이 달라요: 랭크 2라 v와 s를 둘 다 알 수 있어요"; }
+  }
+  function draw(ts) {
+    var r = cv.getBoundingClientRect(); if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
+    var W = r.width, Hh = r.height, st = state();
+    var T = reduce ? 3 : ((ts || 0) / 1000) % 8;
+    var lanes = [Hh * 0.3, Hh * 0.72], margin = 40, span = W - 2 * margin;
+    c.font = "600 13px " + FONT; c.textAlign = "left"; c.textBaseline = "middle";
+    [st.a, st.b].forEach(function (x, i) {
+      var y = lanes[i];
+      c.fillStyle = "rgba(140,100,50,0.16)"; c.fillRect(0, y - 26, W, 52);
+      for (var k = 0; k < 40; k++) { var px = margin + k * span / 20; if (px > W) break; c.fillStyle = C("on"); c.globalAlpha = 0.5; c.beginPath(); c.arc(px, y - 34, 4, 0, Math.PI * 2); c.arc(px, y + 34, 4, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
+      var dist = x[0] * T, xp = margin + dist / 13 * span;
+      c.fillStyle = C("muted"); c.fillText(i === 0 ? "위: v = " + f(x[0]) + ", s = " + f(x[1]) + " (헛돎)" : "아래: v = " + f(x[0]) + ", s = 0", 8, y - 46 < 10 ? 10 : y - 46);
+      c.fillStyle = C("surface"); c.strokeStyle = C("fg"); c.lineWidth = 2;
+      c.beginPath(); c.rect(xp - 22, y - 14, 44, 22); c.fill(); c.stroke();
+      var ang = (x[0] + x[1]) * T / 0.12;
+      [xp - 13, xp + 13].forEach(function (wx) {
+        c.beginPath(); c.arc(wx, y + 12, 8, 0, Math.PI * 2); c.fillStyle = C("fg"); c.fill();
+        c.strokeStyle = C("c1"); c.lineWidth = 2.5; c.beginPath(); c.moveTo(wx, y + 12); c.lineTo(wx + 7 * Math.cos(ang), y + 12 + 7 * Math.sin(ang)); c.stroke();
+      });
+      if (gps) { c.fillStyle = C("normal"); c.beginPath(); c.arc(xp, y - 22, 5, 0, Math.PI * 2); c.fill(); c.fillText("GPS " + f(dist, 1) + " m", xp + 10, y - 22); }
+      c.fillStyle = C("c1"); c.fillText("엔코더 " + f((x[0] + x[1]) * T, 1) + " m", Math.min(xp + 30, W - 120), y + 2);
+    });
+    c.fillStyle = C("muted"); c.fillText("t = " + f(T, 1) + " s", W - 70, Hh - 12);
+  }
+  function loop(ts) { draw(ts); if (!reduce) requestAnimationFrame(loop); }
+  ["v", "s"].forEach(function (id) { $(id).addEventListener("input", function () { text(); if (reduce) draw(0); }); });
+  $("gps").addEventListener("click", function () { gps = !gps; text(); if (reduce) draw(0); });
+  window.addEventListener("resize", function () { if (reduce) draw(0); });
+  text();
+  if (reduce) draw(0); else requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

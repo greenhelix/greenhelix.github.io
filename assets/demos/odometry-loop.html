@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>오도메트리 누적과 루프 클로저</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 오도메트리 누적과 루프 클로저 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #e1e6ec; --axis: #9aa5b3;
+  --plane: rgba(13,127,113,0.16); --plane-line: #0d7f71; --normal: #2c55c9; --on: #0d7f71; --off: #b8364b; --inplane: #8a4fc4; --c1: #c26a12; --c2: #8a4fc4; --c3: #2c7fb8; --code-bg: #eef1f5;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.02rem; margin: 0 0 8px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 66ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.box { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px; min-width: 0; }
+.canvas-box { padding: 8px; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; touch-action: none; cursor: grab; }
+.hint { font-size: 0.8rem; color: var(--muted); padding: 6px 4px 0; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.86rem; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--fg); cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--normal); color: var(--normal); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--normal); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 3em; gap: 10px; align-items: center; margin-top: 6px; }
+.row output { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--normal); }
+.eq { font-family: var(--font-mono); font-size: 0.9rem; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.verdict { margin-top: 10px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.verdict.on { color: var(--on); background: var(--plane); }
+.verdict.off { color: var(--off); border: 1px solid var(--off); }
+.legend { display: grid; gap: 4px; font-size: 0.88rem; }
+.sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.92rem; }
+.mono { font-family: var(--font-mono); font-size: 0.9em; }
+
+.mat { font-family: var(--font-mono); font-size: 0.9rem; display: grid; grid-template-columns: repeat(3, 3.2em); gap: 2px 0; justify-content: start; margin-top: 8px; }
+.mat span { text-align: right; padding-right: 0.6em; font-variant-numeric: tabular-nums; }
+.mat .k1 { color: var(--c1); } .mat .k2 { color: var(--c2); } .mat .k3 { color: var(--c3); }
+
+.colv { font-family: var(--font-mono); font-size: 0.86rem; display: grid; gap: 2px; margin-top: 8px; }
+.tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-right: 6px; }
+canvas { cursor: default; }
+
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>오도메트리 = 이동량의 누적 합, 그리고 루프 클로저</h1>
+    <p class="lead">농장 로봇이 4 m × 4 m 구역 둘레를 한 바퀴(이동 8번) 돌아요. 바퀴 엔코더는 매번 "이번에 얼마나 움직였나"(<b>이동량 d</b>)만 알려 줘요. 위치는 이걸 차례로 더해서 구해요. 이것이 <b>합 행렬 S</b>를 곱하는 계산이에요. 측정에 작은 오차를 넣어 보면 끝점이 출발점에서 벗어나요.</p>
+  </header>
+  <div class="stage">
+    <div class="box canvas-box">
+      <canvas id="cv" aria-label="실제 경로(점선 사각형)와 이동량을 누적한 추정 경로, 출발점과 끝점 사이 오차"></canvas>
+      <p class="hint">점선 = 실제 경로 · 실선 = 엔코더 이동량을 더해서 얻은 경로</p>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>측정 오차 넣기</h2>
+        <div class="row"><label for="hb">회전</label><input id="hb" type="range" min="0" max="8" step="0.5" value="3"><output id="hbo"></output></div>
+        <p class="hint">한 번 회전할 때마다 생기는 방향 오차 (바퀴 미끄러짐, 바퀴 지름 차이)</p>
+        <div class="row"><label for="sc">거리</label><input id="sc" type="range" min="-10" max="10" step="1" value="4"><output id="sco"></output></div>
+        <p class="hint">거리 배율 오차 (타이어 공기압, 흙에 빠짐)</p>
+      </div>
+      <div class="box">
+        <h2>기준점 옮기기</h2>
+        <div class="row"><label for="ox">x₀</label><input id="ox" type="range" min="-2" max="2" step="0.25" value="0"><output id="oxo"></output></div>
+        <p class="hint">출발점을 옮겨도 이동량 d는 하나도 안 바뀌어요. 그래서 첫 위치는 따로 정해 줘야 해요.</p>
+        <div class="presets" style="margin-top:8px"><button type="button" id="lc" aria-pressed="false">루프 클로저 보정 켜기</button></div>
+        <p class="eq" id="eq" style="margin-top:10px"></p>
+        <div id="verdict" class="verdict"></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="box">
+      <h2>행렬로 보면</h2>
+      <ul>
+        <li>위치 p₁ = d₁, p₂ = d₁ + d₂, … 를 한 번에 쓰면 p = S d예요. S는 아래 삼각이 모두 1인 <b>합 행렬</b>이고, 차분 행렬 A의 역행렬이에요.</li>
+        <li>이동량 하나의 오차가 그 뒤의 모든 위치에 더해져요. 그래서 오도메트리 오차는 시간이 갈수록 커져요(드리프트).</li>
+        <li>한 바퀴 돌아오면 이동량의 합은 0이어야 해요. 0이 아닌 만큼이 쌓인 오차예요. 이걸 알면 경로 전체에 나눠서 되돌릴 수 있어요 (루프 클로저).</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>순환 행렬과 연결</h2>
+      <ul>
+        <li>상대 이동량만 보면 모든 위치에 같은 값을 더해도 똑같아요. 순환 행렬 C가 (1, 1, 1)을 0으로 보내는 것과 같은 이유예요.</li>
+        <li>그래서 SLAM(위치 추정과 지도 작성)에서는 첫 위치를 원점으로 고정하거나, GPS처럼 절대 위치를 재는 센서를 함께 써요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $("cv"), lc = false;
+  function C(k) { return getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim(); }
+  var FONT = getComputedStyle(document.body).fontFamily;
+  function f(x, d) { var s = x.toFixed(d === undefined ? 2 : d); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; }
+  var TRUE = [];
+  (function () { var h = 0; for (var i = 0; i < 8; i++) { TRUE.push([2 * Math.cos(h), 2 * Math.sin(h)]); if (i % 2 === 1) h += Math.PI / 2; } })();
+  function compute() {
+    var hb = +$("hb").value * Math.PI / 180, sc = 1 + +$("sc").value / 100, x0 = +$("ox").value;
+    var d = [], h = 0;
+    for (var i = 0; i < 8; i++) { d.push([2 * sc * Math.cos(h), 2 * sc * Math.sin(h)]); if (i % 2 === 1) h += Math.PI / 2 + hb; }
+    var p = [[x0, 0]];
+    for (var k = 0; k < 8; k++) p.push([p[k][0] + d[k][0], p[k][1] + d[k][1]]);
+    var gap = [p[8][0] - p[0][0], p[8][1] - p[0][1]];
+    var q = p.map(function (pt, k) { return [pt[0] - gap[0] * k / 8, pt[1] - gap[1] * k / 8]; });
+    var t = [[x0, 0]];
+    for (var m = 0; m < 8; m++) t.push([t[m][0] + TRUE[m][0], t[m][1] + TRUE[m][1]]);
+    return { d: d, p: p, q: q, t: t, gap: gap, x0: x0 };
+  }
+  function render() {
+    var s = compute();
+    $("hbo").textContent = $("hb").value + "°"; $("sco").textContent = ($("sc").value > 0 ? "+" : "") + $("sc").value + "%"; $("oxo").textContent = f(s.x0, 2);
+    $("lc").setAttribute("aria-pressed", lc ? "true" : "false"); $("lc").textContent = lc ? "루프 클로저 보정 끄기" : "루프 클로저 보정 켜기";
+    var e = Math.hypot(s.gap[0], s.gap[1]);
+    $("eq").innerHTML = "d₁ = (" + f(s.d[0][0]) + ", " + f(s.d[0][1]) + "), d₂ = (" + f(s.d[1][0]) + ", " + f(s.d[1][1]) + "), …<br>p₈ = p₀ + d₁ + … + d₈<br>한 바퀴 합 Σd = (" + f(s.gap[0]) + ", " + f(s.gap[1]) + ") m";
+    var vd = $("verdict");
+    if (lc) { vd.className = "verdict on"; vd.textContent = "보정: 오차 " + f(e) + " m를 이동 8번에 1/8씩 나눠 되돌렸어요"; }
+    else if (e < 0.05) { vd.className = "verdict on"; vd.textContent = "오차 없음: 한 바퀴 돌면 출발점으로 돌아와요"; }
+    else { vd.className = "verdict off"; vd.textContent = "끝점이 출발점에서 " + f(e) + " m 벗어났어요 (작물 줄 간격 0.75 m와 비교해 보세요)"; }
+    draw(s);
+  }
+  function draw(s) {
+    var r = cv.getBoundingClientRect(); if (!r.width) return;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
+    var S = r.width / 9, cx = r.width * 0.5 - 2 * S, cy = r.height * 0.5 + 2 * S;
+    function P(x, y) { return [cx + x * S, cy - y * S]; }
+    c.strokeStyle = C("grid"); c.lineWidth = 1;
+    for (var g = -3; g <= 7; g++) {
+      var A = P(g, -2.5), B = P(g, 6.5); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
+      A = P(-2.5, g); B = P(6.5, g); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
+    }
+    function path(pts, cl, w, dash) {
+      c.strokeStyle = cl; c.lineWidth = w; c.setLineDash(dash || []); c.lineJoin = "round"; c.beginPath();
+      pts.forEach(function (q, i) { var Q = P(q[0], q[1]); if (i) c.lineTo(Q[0], Q[1]); else c.moveTo(Q[0], Q[1]); }); c.stroke(); c.setLineDash([]);
+    }
+    function dotp(q, cl, rad) { var Q = P(q[0], q[1]); c.fillStyle = cl; c.beginPath(); c.arc(Q[0], Q[1], rad, 0, Math.PI * 2); c.fill(); }
+    path(s.t, C("axis"), 2, [6, 6]);
+    path(s.p, lc ? C("muted") : C("off"), lc ? 1.5 : 3, lc ? [3, 4] : []);
+    s.p.forEach(function (q, i) { if (i) dotp(q, lc ? C("muted") : C("off"), 3.5); });
+    if (lc) { path(s.q, C("on"), 3); s.q.forEach(function (q) { dotp(q, C("on"), 3.5); }); }
+    dotp(s.p[0], C("normal"), 7);
+    var O = P(s.p[0][0], s.p[0][1]), E = P(s.p[8][0], s.p[8][1]);
+    c.font = "600 13px " + FONT; c.textAlign = "left"; c.fillStyle = C("normal"); c.fillText("출발 p₀", O[0] + 10, O[1] + 18);
+    if (!lc && Math.hypot(s.gap[0], s.gap[1]) > 0.05) {
+      c.strokeStyle = C("off"); c.setLineDash([2, 3]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(O[0], O[1]); c.lineTo(E[0], E[1]); c.stroke(); c.setLineDash([]);
+      c.fillStyle = C("off"); c.fillText("끝 p₈ (오차)", E[0] + 10, E[1] - 8);
+    }
+  }
+  ["hb", "sc", "ox"].forEach(function (id) { $(id).addEventListener("input", render); });
+  $("lc").addEventListener("click", function () { lc = !lc; render(); });
+  window.addEventListener("resize", render);
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  render();
+})();
+</script>
+</body>
+</html>
