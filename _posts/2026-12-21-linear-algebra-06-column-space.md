@@ -116,6 +116,18 @@ print(np.linalg.matrix_rank(A5))
 
 결과는 3이다. 열이 4개인데 계수가 3이니 종속이다.
 
+## A = CR: 독립인 열만 남기기
+
+1.3절 끝에서 교재가 강조하는 분해다. 예시 $$A_2 = \begin{bmatrix}1&1&6\\2&4&0\\3&5&6\end{bmatrix}$$에서 왼쪽부터 "앞 열로 못 만드는 열"만 고르면 1열, 2열이 남는다.
+
+- 3열 = a × 1열 + b × 2열: 1행 $$a + b = 6$$, 2행 $$2a + 4b = 0$$ → $$a = 12,\ b = -6$$. 3행 $$3(12) + 5(-6) = 6$$으로 검산된다.
+- 그래서 $$C = \begin{bmatrix}1&1\\2&4\\3&5\end{bmatrix}$$, $$R = \begin{bmatrix}1&0&12\\0&1&-6\end{bmatrix}$$, $$A_2 = CR$$이다. R의 각 열은 "C의 열을 몇 배씩 섞을지"이고, 고른 열 자리에는 1과 0(단위행렬)이 들어간다.
+- 종속인 3열까지 C에 넣으면 R이 하나로 정해지지 않고 압축도 안 된다. C에는 독립인 열만 넣는다.
+
+**행 랭크 = 열 랭크:** A의 모든 행은 R의 행 r개를 섞어 만든 것이다 (A의 i행 = C의 i행 × R). 그래서 독립인 행도 r개를 넘지 못한다. 같은 논리를 $$A^T$$에 쓰면 반대도 성립해서, 독립인 행의 수와 독립인 열의 수는 항상 같다.
+
+**엔지니어에게 중요한 점:** 랭크는 데이터의 진짜 정보량이다. 1년치 급수량 표(365×4)라도 한 열이 다른 열의 합이면 랭크는 3이고, 저장과 계산을 C와 R로 줄일 수 있다. 이 생각이 SVD와 LoRA 같은 저랭크 압축으로 이어진다. 구하는 과정(소거법, rref)은 [#7](/posts/linear-algebra-07-matrix-multiplication/)에 정리했다.
+
 ## 로보틱스에서는 (덧붙인 연결)
 
 - **6축 로봇팔:** 야코비안은 6×6 행렬이다. 6차원이라 그릴 수 없지만, 계수가 6보다 작아지는 자세가 특이점이다. 실무에서는 행렬식이나 계수를 계속 감시하다가 특이점에 가까워지면 속도를 줄인다.
@@ -126,7 +138,8 @@ print(np.linalg.matrix_rank(A5))
 - 열공간은 열들의 모든 선형결합이고, 항상 원점을 지난다.
 - 열공간이 3차원이면 상자가 아니라 공간 전체다. 상자(평행육면체)의 부피가 행렬식이다.
 - 그릴 수 없는 차원에서도 "Ax = 0이 x = 0뿐인가?"로 독립과 종속을 판단한다.
+- A = CR은 독립인 열(C)과 섞는 비율(R)로 나눈 것이고, 여기서 행 랭크 = 열 랭크가 나온다.
 
 ## 🇺🇸 Summary
 
-Notes from Section 1.3 of Strang's *Introduction to Linear Algebra* on independence, dependence and the column space, with a Korean–English glossary. The column space is by definition the span of the columns (all their linear combinations), always contains the origin, and is defined whether or not the columns are independent. Three 3×3 examples show rank 3 (the whole space), rank 2 (a plane, the third column is a combination of the first two) and rank 1 (a line). A "three-dimensional column space" is not a box: combinations with coefficients from 0 to 1 form a parallelepiped whose volume is the absolute determinant, and free coefficients stretch it to fill all of space; dependent columns flatten the box to zero volume. An interactive 3D demo shows all three cases. For 4×4 examples that cannot be drawn, the same test works in any dimension: the upper-triangular matrix of ones has only the zero solution to Ax = 0 and is independent, while a cyclic matrix is sent to zero by (1, −1, 1, −1) and has rank 3, which `numpy.linalg.matrix_rank` confirms. Robotics links, marked as the author's own extension, cover Jacobian rank and singularities in a 6-axis arm and observability of sensor measurements on a farm robot.
+Notes from Section 1.3 of Strang's *Introduction to Linear Algebra* on independence, dependence and the column space, with a Korean–English glossary. The column space is by definition the span of the columns (all their linear combinations), always contains the origin, and is defined whether or not the columns are independent. Three 3×3 examples show rank 3 (the whole space), rank 2 (a plane, the third column is a combination of the first two) and rank 1 (a line). A "three-dimensional column space" is not a box: combinations with coefficients from 0 to 1 form a parallelepiped whose volume is the absolute determinant, and free coefficients stretch it to fill all of space; dependent columns flatten the box to zero volume. An interactive 3D demo shows all three cases. For 4×4 examples that cannot be drawn, the same test works in any dimension: the upper-triangular matrix of ones has only the zero solution to Ax = 0 and is independent, while a cyclic matrix is sent to zero by (1, −1, 1, −1) and has rank 3, which `numpy.linalg.matrix_rank` confirms. The factorization A = CR keeps only the independent columns in C and records in R how to mix them, which also shows that row rank equals column rank. Robotics links, marked as the author's own extension, cover Jacobian rank and singularities in a 6-axis arm and observability of sensor measurements on a farm robot.

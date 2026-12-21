@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>AB = 열 × 행 조각의 합 (외적)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 예시 선택, 조각 목록, 합과 내적 비교 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #18212c; --muted: #5a6574; --grid: #e1e6ec; --axis: #9aa5b3;
+  --plane: rgba(13,127,113,0.16); --plane-line: #0d7f71; --normal: #2c55c9; --on: #0d7f71; --off: #b8364b; --inplane: #8a4fc4; --c1: #c26a12; --c2: #8a4fc4; --c3: #2c7fb8; --code-bg: #eef1f5;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #17202a; --fg: #e5eaf1; --muted: #9aa5b3; --grid: #243040; --axis: #5c6878;
+  --plane: rgba(60,196,174,0.18); --plane-line: #3cc4ae; --normal: #7f9cff; --on: #3cc4ae; --off: #ee6d82; --inplane: #c08cf2; --c1: #f0a050; --c2: #c08cf2; --c3: #6cb6e8; --code-bg: #0f151d; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.02rem; margin: 0 0 8px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 66ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.box { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px; min-width: 0; }
+.canvas-box { padding: 8px; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; touch-action: none; cursor: grab; }
+.hint { font-size: 0.8rem; color: var(--muted); padding: 6px 4px 0; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.86rem; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--fg); cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--normal); color: var(--normal); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--normal); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 3em; gap: 10px; align-items: center; margin-top: 6px; }
+.row output { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--normal); }
+.eq { font-family: var(--font-mono); font-size: 0.9rem; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.verdict { margin-top: 10px; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.verdict.on { color: var(--on); background: var(--plane); }
+.verdict.off { color: var(--off); border: 1px solid var(--off); }
+.legend { display: grid; gap: 4px; font-size: 0.88rem; }
+.sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.92rem; }
+.mono { font-family: var(--font-mono); font-size: 0.9em; }
+
+.mat { font-family: var(--font-mono); font-size: 0.9rem; display: grid; grid-template-columns: repeat(3, 3.2em); gap: 2px 0; justify-content: start; margin-top: 8px; }
+.mat span { text-align: right; padding-right: 0.6em; font-variant-numeric: tabular-nums; }
+.mat .k1 { color: var(--c1); } .mat .k2 { color: var(--c2); } .mat .k3 { color: var(--c3); }
+
+.colv { font-family: var(--font-mono); font-size: 0.86rem; display: grid; gap: 2px; margin-top: 8px; }
+.tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-right: 6px; }
+
+.ab { margin-top: 12px; overflow-x: auto; }
+.trio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.op { font-family: var(--font-mono); font-size: 1.1rem; color: var(--muted); }
+.lbl { font-size: 0.8rem; color: var(--muted); margin-bottom: 2px; }
+.mg { display: grid; gap: 3px; }
+.mg .cell { font-family: var(--font-mono); font-size: 0.88rem; text-align: right; padding: 4px 7px; border-radius: 5px; border: 1px solid var(--grid); color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2.4em; }
+.mg button.cell { cursor: pointer; }
+.mg .cell.sel { outline: 2px solid var(--normal); outline-offset: 1px; }
+.vc { display: grid; gap: 3px; font-family: var(--font-mono); font-weight: 700; }
+.vc span, .vr span { padding: 4px 7px; border: 1px solid currentColor; border-radius: 5px; text-align: right; min-width: 2em; font-variant-numeric: tabular-nums; }
+.vr { display: flex; gap: 3px; font-family: var(--font-mono); font-weight: 700; }
+.layers { display: grid; gap: 14px; }
+.layer { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed var(--grid); overflow-x: auto; }
+.layer:last-child { border-bottom: 0; padding-bottom: 0; }
+.layer.off .trio { opacity: 0.35; }
+.tog { justify-self: start; font-weight: 700; }
+.stage2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 780px) { .stage2 { grid-template-columns: minmax(0, 1fr); } }
+.eq { white-space: normal; line-height: 1.9; }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>AB = 열 × 행 조각의 합</h1>
+    <p class="lead">A의 k열과 B의 k행을 곱하면(외적) 랭크 1 행렬 조각이 하나 나와요. 조각을 켜고 끄면서 쌓아 보세요. 모든 조각을 켜면 AB가 돼요. 결과의 칸을 누르면, 그 칸의 내적 계산이 조각마다 한 항씩 나뉘어 들어간다는 걸 볼 수 있어요.</p>
+  </header>
+  <div class="box">
+    <h2>예시 고르기</h2>
+    <div class="presets" id="presets">
+      <button type="button" data-p="p2" aria-pressed="true">2×2 예시</button>
+      <button type="button" data-p="pcr" aria-pressed="false">A = CR (3×2 × 2×3)</button>
+      <button type="button" data-p="pr1" aria-pressed="false">랭크 1 (3×1 × 1×4)</button>
+    </div>
+    <div class="ab" id="ab"></div>
+  </div>
+  <div class="box">
+    <h2>조각 (A의 k열) × (B의 k행)</h2>
+    <div class="layers" id="layers"></div>
+  </div>
+  <div class="stage2">
+    <div class="box">
+      <h2>켜진 조각의 합</h2>
+      <div id="sum"></div>
+      <div id="verdict" class="verdict"></div>
+      <p class="hint" id="count"></p>
+    </div>
+    <div class="box">
+      <h2>선택한 칸 = 내적</h2>
+      <div class="eq" id="cell"></div>
+      <p class="hint">칸 하나의 내적 항이 조각마다 하나씩 흩어져 있어요. 그래서 곱셈 수는 두 방법이 같아요.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="box">
+      <h2>읽는 법</h2>
+      <ul>
+        <li>조각 하나는 열 × 행이라 모든 열이 같은 방향이에요. 랭크가 1이에요.</li>
+        <li>조각이 r개면 합의 랭크는 r을 넘지 못해요. A = CR이면 조각이 C의 열 수(r)만큼이에요.</li>
+        <li>계산량은 내적 방법과 같아요. 장점은 빠르기가 아니라 구조가 보이는 것이에요.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>실무에서 (덧붙인 연결)</h2>
+      <ul>
+        <li>공분산은 측정이 올 때마다 외적 (x − μ)(x − μ)ᵀ를 하나씩 더해 만들어요.</li>
+        <li>라이다 정합(ICP)은 점 쌍마다 pqᵀ를 더한 3×3 행렬에 SVD를 써서 회전을 구해요.</li>
+        <li>큰 조각만 남기면 압축이에요 (SVD, LoRA, 7장).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var P = {
+    p2: { A: [[1,2],[3,4]], B: [[5,6],[7,8]], an: "A", bn: "B" },
+    pcr: { A: [[1,3],[2,4],[3,7]], B: [[1,0,-5],[0,1,3]], an: "C", bn: "R" },
+    pr1: { A: [[1],[3],[2]], B: [[1,2,10,100]], an: "C", bn: "R" }
+  };
+  var COLS = ["var(--c1)", "var(--c2)", "var(--c3)"];
+  var cur = "p2", on = [], sel = [0, 0];
+
+  function mul(A, B) {
+    var m = A.length, n = B.length, p = B[0].length, C = [];
+    for (var i = 0; i < m; i++) { C.push([]); for (var j = 0; j < p; j++) { var s = 0; for (var k = 0; k < n; k++) s += A[i][k] * B[k][j]; C[i].push(s); } }
+    return C;
+  }
+  function layer(A, B, k) {
+    var M = [];
+    for (var i = 0; i < A.length; i++) { M.push([]); for (var j = 0; j < B[0].length; j++) M[i].push(A[i][k] * B[k][j]); }
+    return M;
+  }
+  function maxAbs(M) { var x = 1; M.forEach(function (r) { r.forEach(function (v) { x = Math.max(x, Math.abs(v)); }); }); return x; }
+  function grid(M, opts) {
+    opts = opts || {};
+    var mx = opts.scale || maxAbs(M);
+    var h = '<div class="mg" style="grid-template-columns:repeat(' + M[0].length + ',minmax(3em,auto))">';
+    for (var i = 0; i < M.length; i++) for (var j = 0; j < M[0].length; j++) {
+      var v = M[i][j], a = Math.min(1, Math.abs(v) / mx) * 0.55;
+      var bg = v >= 0 ? "rgba(13,127,113," + a.toFixed(3) + ")" : "rgba(184,54,75," + a.toFixed(3) + ")";
+      var cls = "cell";
+      if (opts.sel && sel[0] === i && sel[1] === j) cls += " sel";
+      var tag = opts.click ? "button" : "span";
+      h += "<" + tag + ' class="' + cls + '" data-i="' + i + '" data-j="' + j + '" style="background:' + bg + '"' + (opts.click ? ' type="button" aria-label="' + (i + 1) + "행 " + (j + 1) + '열 선택"' : "") + ">" + v + "</" + tag + ">";
+    }
+    return h + "</div>";
+  }
+  function vecCol(A, k, color) {
+    return '<div class="vc" style="color:' + color + '">' + A.map(function (r) { return "<span>" + r[k] + "</span>"; }).join("") + "</div>";
+  }
+  function vecRow(B, k, color) {
+    return '<div class="vr" style="color:' + color + '">' + B[k].map(function (v) { return "<span>" + v + "</span>"; }).join("") + "</div>";
+  }
+
+  function render() {
+    var d = P[cur], A = d.A, B = d.B, n = B.length, AB = mul(A, B), mx = maxAbs(AB);
+    var ab = document.getElementById("ab");
+    ab.innerHTML = '<div class="trio"><div><div class="lbl">' + d.an + "</div>" + grid(A) + '</div><span class="op">×</span><div><div class="lbl">' + d.bn + "</div>" + grid(B) + '</div><span class="op">=</span><div><div class="lbl">' + d.an + d.bn + " (목표)</div>" + grid(AB) + "</div></div>";
+
+    var L = document.getElementById("layers"), h = "";
+    for (var k = 0; k < n; k++) {
+      var c = COLS[k % 3];
+      h += '<div class="layer' + (on[k] ? "" : " off") + '"><button type="button" class="tog" data-k="' + k + '" aria-pressed="' + on[k] + '" style="border-color:' + c + ";color:" + c + '">조각 ' + (k + 1) + (on[k] ? " 켜짐" : " 꺼짐") + "</button>";
+      h += '<div class="trio">' + vecCol(A, k, c) + '<span class="op">×</span>' + vecRow(B, k, c) + '<span class="op">=</span>' + grid(layer(A, B, k), { scale: mx }) + "</div>";
+      h += '<p class="hint">' + d.an + "의 " + (k + 1) + "열 × " + d.bn + "의 " + (k + 1) + "행, 랭크 1</p></div>";
+    }
+    L.innerHTML = h;
+    Array.prototype.forEach.call(L.querySelectorAll(".tog"), function (b) {
+      b.addEventListener("click", function () { var k = +b.getAttribute("data-k"); on[k] = !on[k]; render(); });
+    });
+
+    var S = AB.map(function (r) { return r.map(function () { return 0; }); }), cnt = 0;
+    for (var k2 = 0; k2 < n; k2++) if (on[k2]) {
+      var Lk = layer(A, B, k2);
+      for (var i = 0; i < S.length; i++) for (var j = 0; j < S[0].length; j++) S[i][j] += Lk[i][j];
+      cnt++;
+    }
+    var sumEl = document.getElementById("sum");
+    sumEl.innerHTML = grid(S, { scale: mx, sel: true, click: true });
+    Array.prototype.forEach.call(sumEl.querySelectorAll(".cell"), function (b) {
+      b.addEventListener("click", function () { sel = [+b.getAttribute("data-i"), +b.getAttribute("data-j")]; render(); });
+    });
+    var same = S.every(function (r, i) { return r.every(function (v, j) { return v === AB[i][j]; }); });
+    var vd = document.getElementById("verdict");
+    vd.className = "verdict " + (same ? "on" : "off");
+    vd.textContent = same ? "모든 조각을 더했어요: 합 = " + d.an + d.bn : "조각 " + cnt + "개 / " + n + "개: 아직 " + d.an + d.bn + "가 아니에요";
+    var m = A.length, p = B[0].length;
+    document.getElementById("count").textContent = "곱셈 수: 조각 하나에 " + m + "×" + p + " = " + (m * p) + "번, 켜진 조각 " + cnt + "개 → " + (cnt * m * p) + "번. 내적 방법은 칸 " + (m * p) + "개 × " + n + "번 = " + (m * n * p) + "번.";
+
+    var i0 = sel[0], j0 = sel[1], terms = [], tot = 0;
+    for (var k3 = 0; k3 < n; k3++) {
+      var t = A[i0][k3] * B[k3][j0];
+      var c3 = COLS[k3 % 3];
+      terms.push('<span style="color:' + c3 + ";" + (on[k3] ? "" : "opacity:.35;text-decoration:line-through;") + '">' + A[i0][k3] + "·" + B[k3][j0] + "</span>");
+      if (on[k3]) tot += t;
+    }
+    document.getElementById("cell").innerHTML = "(" + (i0 + 1) + "행, " + (j0 + 1) + "열) = " + d.an + "의 " + (i0 + 1) + "행 · " + d.bn + "의 " + (j0 + 1) + "열<br>= " + terms.join(" + ") + "<br>= " + tot + (tot === AB[i0][j0] ? "" : "  (전체는 " + AB[i0][j0] + ")");
+  }
+
+  function setPreset(key) {
+    cur = key; on = P[key].B.map(function () { return true; }); on[on.length - 1] = on.length === 1; sel = [0, 0];
+    Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-p") === key ? "true" : "false"); });
+    render();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (b) {
+    b.addEventListener("click", function () { setPreset(b.getAttribute("data-p")); });
+  });
+  setPreset("p2");
+})();
+</script>
+</body>
+</html>
